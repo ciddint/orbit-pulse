@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070913" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Orbit Pulse — Arcade</title>
+    <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icon-512.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div id="app-shell">
+      <div id="stage-wrap">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Gameplay HUD -->
+        <div id="hud" class="hidden">
+          <div class="hud-top">
+            <div class="hud-pill gems-pill">
+              <span class="gem-icon">◆</span>
+              <span id="hud-gems">0</span>
+            </div>
+            <div class="hud-score-wrap">
+              <div id="hud-score">0</div>
+              <div class="fever-bar">
+                <div id="hud-fever-fill"></div>
+              </div>
+            </div>
+            <div class="hud-right">
+              <div id="hud-magnet-badge" class="magnet-pill hidden" title="Magnet">🧲</div>
+              <div id="hud-shield-badge" class="shield-pill hidden" title="Shield">🛡</div>
+              <button id="btn-hud-mute" class="icon-btn small" aria-label="Sound">🔊</button>
+            </div>
+          </div>
+          <div id="tap-hint" class="tap-hint">HEDEF HİZALANINCA DOKUN</div>
+        </div>
+
+        <!-- Home Overlay -->
+        <div id="screen-menu" class="overlay">
+          <div class="top-bar">
+            <div class="hud-pill gems-pill">
+              <span class="gem-icon">◆</span>
+              <span id="menu-gems">0</span>
+            </div>
+            <div class="top-actions">
+              <button id="btn-lang" class="pill-btn">TR</button>
+              <button id="btn-revenue" class="icon-btn" title="Ad Revenue">📊</button>
+              <button id="btn-mute" class="icon-btn" aria-label="Sound">🔊</button>
+            </div>
+          </div>
+
+          <div class="hero-block">
+            <div class="badge-best">
+              <span data-i18n="best">EN İYİ</span>: <strong id="menu-best">0</strong>
+            </div>
+            <h1 class="game-title">ORBIT<span>PULSE</span></h1>
+            <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
+          </div>
+
+          <div class="menu-cta-stack">
+            <button id="btn-play" class="btn-primary pulse-glow">
+              <span class="play-tri">▶</span>
+              <span data-i18n="play">OYNA</span>
+            </button>
+
+            <button id="btn-start-shield" class="btn-reward-pill">
+              <span class="ad-tag">AD</span>
+              <span>🛡</span>
+              <span id="start-shield-label" data-i18n="startShield">KALKANLA BAŞLA</span>
+            </button>
+          </div>
+
+          <div class="bottom-nav cols-3">
+            <button id="btn-open-shop" class="nav-card">
+              <span class="nav-ico">✨</span>
+              <span data-i18n="shop">MAĞAZA</span>
+            </button>
+            <button id="btn-open-daily" class="nav-card">
+              <span class="nav-ico">🎁</span>
+              <span data-i18n="dailyNav">HEDİYE</span>
+              <span id="daily-dot" class="notif-dot hidden"></span>
+            </button>
+            <button id="btn-open-missions" class="nav-card">
+              <span class="nav-ico">🎯</span>
+              <span data-i18n="missions">GÖREVLER</span>
+              <span id="mission-dot" class="notif-dot hidden"></span>
+            </button>
+          </div>
+
+          <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener" data-i18n="privacyLink">Gizlilik Politikası</a>
+        </div>
+
+        <!-- Second Chance Revive Overlay (Rewarded Ad #1) -->
+        <div id="screen-revive" class="overlay modal-backdrop hidden">
+          <div class="glass-card center-card">
+            <div class="revive-ring">
+              <svg viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="42" />
+                <circle id="revive-progress" class="ring-fg" cx="50" cy="50" r="42" />
+              </svg>
+              <span id="revive-count">5</span>
+            </div>
+            <h2 data-i18n="reviveTitle">DEVAM ET?</h2>
+            <p class="muted" data-i18n="reviveSub">Kalkan kazan &amp; kaldığın yerden sürdür</p>
+            <button id="btn-revive-watch" class="btn-gold full-w">
+              <span class="ad-tag dark">AD</span>
+              <span data-i18n="watchContinue">REKLAM İZLE &amp; DEVAM ET</span>
+            </button>
+            <button id="btn-revive-skip" class="btn-ghost" data-i18n="noThanks">Hayır, teşekkürler</button>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay (Rewarded Ad #2: 2x Gems) -->
+        <div id="screen-gameover" class="overlay modal-backdrop hidden">
+          <div class="glass-card center-card">
+            <div id="go-new-best" class="new-best-pill hidden" data-i18n="newBest">YENİ REKOR!</div>
+            <h2 data-i18n="gameOver">OYUN BİTTİ</h2>
+
+            <div class="score-grid">
+              <div class="stat-box">
+                <span class="stat-lbl" data-i18n="score">SKOR</span>
+                <strong id="go-score">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl" data-i18n="best">EN İYİ</span>
+                <strong id="go-best">0</strong>
+              </div>
+              <div class="stat-box">
+                <span class="stat-lbl" data-i18n="gems">KRİSTAL</span>
+                <strong class="gold-txt">+<span id="go-gems">0</span></strong>
+              </div>
+            </div>
+
+            <button id="btn-double-gems" class="btn-gold full-w hidden">
+              <span class="ad-tag dark">AD</span>
+              <span id="double-gems-label" data-i18n="doubleGems">2x KRİSTAL AL</span>
+            </button>
+
+            <button id="btn-retry" class="btn-primary full-w" data-i18n="playAgain">TEKRAR OYNA</button>
+
+            <div class="row-2">
+              <button id="btn-go-home" class="btn-secondary" data-i18n="home">ANA MENÜ</button>
+              <button id="btn-go-shop" class="btn-secondary" data-i18n="shop">MAĞAZA</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skin Shop Modal -->
+        <div id="modal-shop" class="overlay modal-backdrop hidden">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 data-i18n="shopTitle">KOSTÜM MAĞAZASI</h3>
+              <div class="sheet-right">
+                <div class="hud-pill gems-pill compact">
+                  <span class="gem-icon">◆</span>
+                  <span id="shop-gems">0</span>
+                </div>
+                <button class="icon-btn small close-modal" data-close="modal-shop">✕</button>
+              </div>
+            </div>
+
+            <button id="btn-shop-free-coins" class="btn-gold full-w compact-btn">
+              <span class="ad-tag dark">AD</span>
+              <span id="shop-free-label" data-i18n="freeCoinsBtn">REKLAM İZLE +50</span>
+            </button>
+
+            <div id="shop-grid" class="shop-grid"></div>
+          </div>
+        </div>
+
+        <!-- Daily Missions Modal -->
+        <div id="modal-missions" class="overlay modal-backdrop hidden">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 data-i18n="missionsTitle">GÜNLÜK GÖREVLER</h3>
+              <button class="icon-btn small close-modal" data-close="modal-missions">✕</button>
+            </div>
+            <div id="missions-list" class="missions-list"></div>
+          </div>
+        </div>
+
+        <!-- 7-Day Daily Login Streak Modal -->
+        <div id="modal-daily" class="overlay modal-backdrop hidden">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 data-i18n="dailyTitle">7 GÜNLÜK SERİ ÖDÜLÜ</h3>
+              <button class="icon-btn small close-modal" data-close="modal-daily">✕</button>
+            </div>
+            <p class="muted small-txt" data-i18n="dailySub">Her gün giriş yap, ödülleri katla!</p>
+            <div id="daily-grid" class="daily-grid"></div>
+            <div id="daily-actions" class="daily-actions">
+              <button id="btn-daily-claim-2x" class="btn-gold full-w">
+                <span class="ad-tag dark">AD</span>
+                <span id="daily-2x-label" data-i18n="claimDaily2x">2x ÖDÜL AL</span>
+              </button>
+              <button id="btn-daily-claim-free" class="btn-ghost full-w" data-i18n="claimDailyFree">Normal Al</button>
+            </div>
+            <div id="daily-done-msg" class="daily-done-msg hidden" data-i18n="dailyClaimedToday">
+              Bugünkü ödül alındı! Yarın tekrar gel.
+            </div>
+          </div>
+        </div>
+
+        <!-- Creator Ad Revenue Telemetry & Projector Modal -->
+        <div id="modal-revenue" class="overlay modal-backdrop hidden">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 data-i18n="revenueTitle">REKLAM GELİR PANELİ</h3>
+              <button class="icon-btn small close-modal" data-close="modal-revenue">✕</button>
+            </div>
+            <p class="muted small-txt" data-i18n="revenueDesc"></p>
+
+            <div class="region-tabs" id="region-tabs">
+              <button class="region-btn" data-region="TR">TR</button>
+              <button class="region-btn" data-region="EU">EU</button>
+              <button class="region-btn" data-region="US">US / Global</button>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="tel-box">
+                <span>Banner</span>
+                <strong id="tel-banner">0</strong>
+              </div>
+              <div class="tel-box">
+                <span>Interstitial</span>
+                <strong id="tel-inter">0</strong>
+              </div>
+              <div class="tel-box">
+                <span>Rewarded</span>
+                <strong id="tel-rewarded">0</strong>
+              </div>
+            </div>
+
+            <div class="rev-highlight">
+              <div class="rev-row">
+                <span>Test Oturumu Tahmini</span>
+                <strong id="tel-session-usd">$0.0000</strong>
+              </div>
+            </div>
+
+            <div class="projector-box">
+              <div class="proj-head">
+                <span>Günlük Aktif Oyuncu (DAU)</span>
+                <strong id="proj-dau-val">5.000</strong>
+              </div>
+              <input id="proj-dau-slider" type="range" min="500" max="50000" step="500" value="5000" />
+              <div class="proj-result">
+                <div>
+                  <small>Tahmini Aylık Gelir</small>
+                  <strong id="proj-monthly-usd">$0</strong>
+                </div>
+                <div class="proj-ecpm" id="proj-ecpm-info"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Browser Ad Simulator Overlay (replaced automatically by real AdMob on Android) -->
+        <div id="modal-ad-sim" class="overlay modal-backdrop hidden">
+          <div class="ad-sim-card">
+            <div class="ad-sim-badge">GOOGLE ADMOB • TEST</div>
+            <h3 id="ad-sim-title">ÖDÜLLÜ REKLAM</h3>
+            <p id="ad-sim-body" class="muted"></p>
+            <div class="ad-sim-bar">
+              <div id="ad-sim-fill"></div>
+            </div>
+            <div id="ad-sim-status" class="ad-sim-status"></div>
+            <button id="btn-ad-sim-done" class="btn-gold full-w" disabled>...</button>
+          </div>
+        </div>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast hidden"></div>
+      </div>
+
+      <!-- Policy-Safe Bottom Banner Ad Container (50px dedicated zone) -->
+      <div id="banner-slot">
+        <span class="ad-tag tiny">AD</span>
+        <span id="banner-text" data-i18n="bannerLabel">AdMob Banner Alanı (320×50) — Güvenli Alt Şerit</span>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

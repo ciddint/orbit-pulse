@@ -1,0 +1,4 @@
+# Replace pub-0000000000000000 with your real Google AdMob Publisher ID
+# Host this file at the root of your developer website: https://yourdomain.com/app-ads.txt
+# Then add https://yourdomain.com to your Google Play Console Store Listing "Website" field.
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

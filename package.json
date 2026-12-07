@@ -1,0 +1,20 @@
+{
+  "name": "orbit-pulse",
+  "version": "1.0.0",
+  "description": "Orbit Pulse - Hyper-Casual One-Tap Arcade Mobile Game with AdMob Monetization",
+  "private": true,
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "cap:init": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^6.2.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

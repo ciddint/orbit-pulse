@@ -1,0 +1,51 @@
+# Orbit Pulse — Google Play Store Listing (English / Global Tier-1)
+
+> **Revenue Tip:** Always set **English (United States)** as your default store language so US/UK/CA/AU/EU traffic discovers the game (5x–10x higher AdMob eCPM than emerging markets).
+
+---
+
+## App Name (Max 30 chars)
+`Orbit Pulse: One-Tap Arcade` *(27 chars)*
+
+## Short Description (Max 80 chars)
+`Tap at the perfect moment to launch across neon orbits. Simple, fast, addictive!` *(80 chars)*
+
+## Full Description
+Launch from ring to ring in **Orbit Pulse**, the ultra-crisp one-tap neon arcade game built for quick bursts and endless high-score chases!
+
+Your glowing energy orb locks onto cosmic rings. Wait for the laser aim beam to align with the next planet — then **TAP** to blast through space! Hit dead-center for **PERFECT** combos, charge **FEVER MODE**, smash through rotating red barriers, and collect golden gems to unlock stunning neon skins.
+
+### Why You'll Keep Saying "One More Try":
+- **Instant One-Tap Controls:** Play with one thumb anywhere — zero tutorials, pure flow.
+- **PERFECT Combos & FEVER Mode:** Chain 3 center shots to trigger blazing golden Fever Mode with 2x gems and barrier-smashing power.
+- **Dynamic Escalating Challenge:** Moving planets, rotating hazard shields, unstable countdown rings, and floating Magnet & Shield power-ups.
+- **8 Neon Skins & Trails:** Unlock Plasma Cyan, Solar Gold, Sakura Pulse, Emerald Nova, Crimson Comet, Cyber Violet, Prism Rainbow, and Void Eclipse.
+- **Daily Missions & 7-Day Login Streak:** Complete quick challenges every day to rack up gems fast.
+- **Offline Ready:** Play anywhere — no account or login required.
+
+How high can you climb? Download **Orbit Pulse** now and beat your personal best!
+
+---
+
+## Store Settings & Metadata
+- **Category:** Games → Arcade
+- **Tags:** Arcade, Casual, One-tap, Offline, Neon, Endless, Single player
+- **Content Rating (IARC):** Everyone / PEGI 3 (No violence, no chat, no purchases)
+- **Contains Ads:** **Yes** (Required when using Google AdMob)
+
+## Google Play "Data Safety" Exact Answers (for Google AdMob)
+When filling out Play Console → App Content → Data Safety:
+1. **Does your app collect or share any of the required user data types?** → **Yes** (via Google AdMob SDK)
+2. **Is all of the user data collected by your app encrypted in transit?** → **Yes**
+3. **Do you provide a way for users to request that their data is deleted?** → **No** (we don't create user accounts; AdMob handles ad identifiers)
+4. **Data types to check (Shared / Collected for Advertising & Fraud Prevention):**
+   - **Location:** Approximate location (Collected, Shared — Advertising or marketing)
+   - **App activity:** App interactions (Collected, Shared — Advertising or marketing, Analytics)
+   - **App info and performance:** Crash logs / Diagnostics (Collected — Analytics)
+   - **Device or other IDs:** Device or other IDs (Collected, Shared — Advertising or marketing)
+5. **Privacy Policy URL:** Host `www/privacy.html` on GitHub Pages or Netlify (e.g. `https://<username>.github.io/orbit-pulse/privacy.html`) and paste that URL.
+
+## Ready Visual Assets (in `store-kit/assets/`)
+- **App Icon (512×512 PNG):** `store-kit/assets/app-icon-512x512.png`
+- **Feature Graphic (1024×500 PNG):** `store-kit/assets/feature-graphic-1024x500.png`
+- **Phone Screenshots:** Capture 4–6 vertical screenshots (`1080×1920` or browser mobile viewport) showing: Home screen, Mid-air PERFECT combo, FEVER mode, Skin Shop, and Daily Streak!
