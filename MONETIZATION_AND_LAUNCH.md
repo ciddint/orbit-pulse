@@ -9,7 +9,7 @@ Bu proje, tarayıcıda anında test edilebilen ve **Capacitor + Google AdMob** i
 PowerShell veya terminalde proje klasörüne girip şu komutu çalıştır:
 
 ```powershell
-cd C:\Users\cem\.gemini\antigravity\scratch\orbit-pulse
+cd C:\Users\cem\Desktop\Antigravity\Projects\orbit-pulse
 node dev-server.mjs
 ```
 
@@ -40,7 +40,7 @@ Ardından tarayıcıdan `http://127.0.0.1:5173` adresini aç.
 > Windows PowerShell'de `npm.ps1` kısıtlıysa komutları `npm.cmd` / `npx.cmd` olarak çalıştır.
 
 ```powershell
-cd C:\Users\cem\.gemini\antigravity\scratch\orbit-pulse
+cd C:\Users\cem\Desktop\Antigravity\Projects\orbit-pulse
 npm.cmd install
 npx.cmd cap add android
 npx.cmd cap sync android

@@ -6,10 +6,16 @@ export class SoundEngine {
   constructor(muted = false) {
     this.muted = muted;
     this.ctx = null;
+    this.pulseTimer = null;
+    this.pulseStep = 0;
+    this.pulseState = { score: 0, combo: 0, fever: false };
   }
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    if (this.muted) {
+      this.stopPulse();
+    }
   }
 
   unlock() {
@@ -102,7 +108,94 @@ export class SoundEngine {
   }
 
   playCrash() {
+    this.stopPulse();
     this.tone({ freq: 220, freqEnd: 52, type: 'sawtooth', duration: 0.3, gain: 0.18 });
     this.tone({ freq: 140, freqEnd: 40, type: 'square', duration: 0.26, gain: 0.12, delay: 0.02 });
+  }
+
+  playGraze() {
+    this.tone({ freq: 880, freqEnd: 1480, type: 'triangle', duration: 0.09, gain: 0.12 });
+    this.tone({ freq: 1320, type: 'sine', duration: 0.1, gain: 0.09, delay: 0.035 });
+  }
+
+  playWarp() {
+    [330, 494, 659, 988, 1318].forEach((f, i) => {
+      this.tone({ freq: f, freqEnd: f * 1.25, type: 'triangle', duration: 0.14, gain: 0.12, delay: i * 0.045 });
+    });
+  }
+
+  playBossSmash() {
+    this.tone({ freq: 110, freqEnd: 38, type: 'sine', duration: 0.35, gain: 0.24 });
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this.tone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.14, delay: i * 0.04 });
+    });
+  }
+
+  setPulseState({ score = 0, combo = 0, fever = false } = {}) {
+    this.pulseState = { score, combo, fever };
+  }
+
+  startPulse() {
+    if (this.muted || this.pulseTimer) return;
+    this.unlock();
+    this.pulseStep = 0;
+
+    const scheduleNext = () => {
+      if (this.muted || !this.pulseTimer) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        this.pulseTimer = setTimeout(scheduleNext, 350);
+        return;
+      }
+
+      const { score, combo, fever } = this.pulseState;
+      const bpm = Math.min(126, 92 + Math.floor(score * 0.6) + (fever ? 14 : 0));
+      const stepMs = Math.round((60000 / bpm) / 2); // Eighth-note pulse
+      const step = this.pulseStep % 8;
+      this.pulseStep += 1;
+
+      // Warm sub-bass heartbeat on downbeats
+      if (step === 0 || step === 4) {
+        this.tone({
+          freq: fever ? 82 : 65,
+          freqEnd: 42,
+          type: 'sine',
+          duration: 0.18,
+          gain: fever ? 0.062 : 0.045
+        });
+      }
+
+      // Off-beat synth pluck as combo builds
+      if ((combo >= 2 || fever) && step % 2 === 1) {
+        const arp = PENTATONIC[(step + combo) % 5] * 0.5;
+        this.tone({
+          freq: arp,
+          type: 'triangle',
+          duration: 0.09,
+          gain: fever ? 0.036 : 0.025
+        });
+      }
+
+      // Extra shimmer arpeggio during FEVER
+      if (fever && step % 2 === 0) {
+        const hi = PENTATONIC[(step + 2) % PENTATONIC.length];
+        this.tone({
+          freq: hi,
+          type: 'sine',
+          duration: 0.08,
+          gain: 0.024
+        });
+      }
+
+      this.pulseTimer = setTimeout(scheduleNext, stepMs);
+    };
+
+    this.pulseTimer = setTimeout(scheduleNext, 120);
+  }
+
+  stopPulse() {
+    if (this.pulseTimer) {
+      clearTimeout(this.pulseTimer);
+      this.pulseTimer = null;
+    }
   }
 }

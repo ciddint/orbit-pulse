@@ -39,7 +39,7 @@
             </div>
           </div>
           <div id="hud-fever-banner" class="fever-banner hidden">🔥 FEVER 2x • 7.0s</div>
-          <div id="tap-hint" class="tap-hint">HEDEF HİZALANINCA DOKUN</div>
+          <div id="tap-hint" class="tap-hint" data-i18n="tapHint">HEDEF HİZALANINCA DOKUN</div>
         </div>
 
         <!-- Home Overlay -->
@@ -57,9 +57,13 @@
           </div>
 
           <div class="hero-block">
-            <div class="badge-best">
+            <button id="btn-open-league" class="badge-best league-pill-btn" type="button">
+              <span id="menu-league-icon">🥉</span>
+              <span id="menu-league-name">Bronz Yörünge</span>
+              <span class="sep">•</span>
               <span data-i18n="best">EN İYİ</span>: <strong id="menu-best">0</strong>
-            </div>
+            </button>
+            <div id="challenge-banner" class="challenge-banner hidden"></div>
             <h1 class="game-title">ORBIT<span>PULSE</span></h1>
             <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
             <div id="menu-perk-pill" class="perk-pill"></div>
@@ -71,11 +75,20 @@
               <span data-i18n="play">OYNA</span>
             </button>
 
-            <button id="btn-start-shield" class="btn-reward-pill">
-              <span class="ad-tag">AD</span>
-              <span>🛡</span>
-              <span id="start-shield-label" data-i18n="startShield">KALKANLA BAŞLA</span>
-            </button>
+            <div class="boost-row">
+              <button id="btn-start-shield" class="btn-reward-pill">
+                <span class="ad-tag">AD</span>
+                <span>🛡</span>
+                <span id="start-shield-label" data-i18n="startShield">KALKANLA BAŞLA</span>
+              </button>
+              <button id="btn-start-headstart" class="btn-reward-pill warp-pill">
+                <span>⚡</span>
+                <span id="headstart-label" data-i18n="headstartBtn">WARP +8</span>
+                <span class="cost-tag" id="headstart-cost-tag">◆ 50</span>
+              </button>
+            </div>
+
+            <button id="btn-lucky-trial" class="btn-trial-pill hidden"></button>
           </div>
 
           <div class="bottom-nav cols-3">
@@ -139,6 +152,13 @@
               </div>
             </div>
 
+            <div id="go-near-goal" class="near-goal-box hidden">
+              <div id="go-near-text" class="near-goal-text"></div>
+              <div class="near-goal-bar"><div id="go-near-fill"></div></div>
+            </div>
+
+            <button id="btn-go-trial" class="btn-trial full-w hidden"></button>
+
             <button id="btn-double-gems" class="btn-gold full-w hidden">
               <span class="ad-tag dark">AD</span>
               <span id="double-gems-label" data-i18n="doubleGems">2x KRİSTAL AL</span>
@@ -146,9 +166,10 @@
 
             <button id="btn-retry" class="btn-primary full-w" data-i18n="playAgain">TEKRAR OYNA</button>
 
-            <div class="row-2">
+            <div class="row-3">
               <button id="btn-go-home" class="btn-secondary" data-i18n="home">ANA MENÜ</button>
               <button id="btn-go-shop" class="btn-secondary" data-i18n="shop">MAĞAZA</button>
+              <button id="btn-share-challenge" class="btn-secondary challenge-btn" data-i18n="challengeBtn">⚔️ MEYDAN OKU</button>
             </div>
           </div>
         </div>
@@ -167,12 +188,23 @@
               </div>
             </div>
 
-            <button id="btn-shop-free-coins" class="btn-gold full-w compact-btn">
-              <span class="ad-tag dark">AD</span>
-              <span id="shop-free-label" data-i18n="freeCoinsBtn">REKLAM İZLE +40</span>
-            </button>
+            <div class="shop-tabs">
+              <button id="tab-btn-skins" class="shop-tab active" data-i18n="tabSkins">✨ KOSTÜMLER</button>
+              <button id="tab-btn-lab" class="shop-tab" data-i18n="tabLab">🧪 LABORATUVAR</button>
+            </div>
 
-            <div id="shop-grid" class="shop-grid"></div>
+            <div id="shop-skins-pane" class="shop-pane">
+              <button id="btn-shop-free-coins" class="btn-gold full-w compact-btn">
+                <span class="ad-tag dark">AD</span>
+                <span id="shop-free-label" data-i18n="freeCoinsBtn">REKLAM İZLE +40</span>
+              </button>
+
+              <div id="shop-grid" class="shop-grid"></div>
+            </div>
+
+            <div id="shop-lab-pane" class="shop-pane hidden">
+              <div id="lab-list" class="lab-list"></div>
+            </div>
           </div>
         </div>
 
@@ -259,25 +291,46 @@
 
             <div class="rev-highlight">
               <div class="rev-row">
-                <span>Test Oturumu Tahmini</span>
+                <span data-i18n="revSessionEst">Test Oturumu Tahmini</span>
                 <strong id="tel-session-usd">$0.0000</strong>
               </div>
             </div>
 
             <div class="projector-box">
               <div class="proj-head">
-                <span>Günlük Aktif Oyuncu (DAU)</span>
+                <span data-i18n="revDauLabel">Günlük Aktif Oyuncu (DAU)</span>
                 <strong id="proj-dau-val">5.000</strong>
               </div>
               <input id="proj-dau-slider" type="range" min="500" max="50000" step="500" value="5000" />
               <div class="proj-result">
                 <div>
-                  <small>Tahmini Aylık Gelir</small>
+                  <small data-i18n="revMonthlyEst">Tahmini Aylık Gelir</small>
                   <strong id="proj-monthly-usd">$0</strong>
                 </div>
                 <div class="proj-ecpm" id="proj-ecpm-info"></div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Cosmic League Modal -->
+        <div id="modal-league" class="overlay modal-backdrop hidden">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 data-i18n="leagueTitle">KOZMİK LİG</h3>
+              <button class="icon-btn small close-modal" data-close="modal-league">✕</button>
+            </div>
+            <div class="league-summary">
+              <div class="league-hero-row">
+                <span id="league-modal-icon" class="league-big-icon">🥉</span>
+                <div>
+                  <div id="league-modal-name" class="league-modal-name">Bronz Yörünge</div>
+                  <div id="league-modal-next" class="league-modal-next"></div>
+                </div>
+              </div>
+              <div class="near-goal-bar"><div id="league-modal-fill"></div></div>
+            </div>
+            <div id="league-list" class="league-list"></div>
           </div>
         </div>
 

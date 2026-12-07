@@ -105,11 +105,18 @@ export class AdService {
   }
 
   // Smart interstitial frequency capping to protect player retention
-  async maybeShowInterstitial({ rewardedUsedInRun = false } = {}) {
+  async maybeShowInterstitial({ rewardedUsedInRun = false, score = 0, totalGames = 0 } = {}) {
     const tel = storage.data.adTelemetry;
     const caps = ADMOB_CONFIG.caps;
     tel.gamesSinceInterstitial += 1;
     storage.save();
+
+    if (
+      totalGames < (caps.minTotalGamesBeforeInterstitial || 0) ||
+      score < (caps.minScoreForInterstitial || 0)
+    ) {
+      return false;
+    }
 
     if (caps.skipInterstitialIfRewardedUsed && rewardedUsedInRun) {
       return false;

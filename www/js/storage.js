@@ -24,6 +24,13 @@ function defaultState() {
     equippedSkin: 'plasma',
     skinAdProgress: {}, // e.g. { eclipse: 1 }
     pendingStartShield: false,
+    pendingHeadstart: false,
+    trialSkinId: null,
+    upgrades: {
+      feverDur: 0,
+      magnetPower: 0,
+      captureZone: 0
+    },
     dailyStreak: {
       lastClaimDay: null,
       streakDay: 0
@@ -35,6 +42,7 @@ function defaultState() {
       bestRunScore: 0,
       coinsCollected: 0,
       feversTriggered: 0,
+      tierClaims: {},
       claimed: [],
       masterChestClaimed: false
     },
@@ -66,9 +74,24 @@ class StorageService {
       if (typeof mergedMissions.feversTriggered !== 'number') mergedMissions.feversTriggered = 0;
       if (typeof mergedMissions.masterChestClaimed !== 'boolean') mergedMissions.masterChestClaimed = false;
       if (!Array.isArray(mergedMissions.claimed)) mergedMissions.claimed = [];
+      if (!mergedMissions.tierClaims || typeof mergedMissions.tierClaims !== 'object') {
+        mergedMissions.tierClaims = {};
+        const legacyMap = {
+          play_25: 'play',
+          perfect_50: 'perfect',
+          score_60: 'score',
+          coins_300: 'coins',
+          fever_8: 'fever'
+        };
+        mergedMissions.claimed.forEach((cid) => {
+          const mapped = legacyMap[cid];
+          if (mapped) mergedMissions.tierClaims[mapped] = 3;
+        });
+      }
       return {
         ...base,
         ...parsed,
+        upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
         missions: mergedMissions,
         dailyStreak: { ...base.dailyStreak, ...(parsed.dailyStreak || {}) },
         adTelemetry: { ...base.adTelemetry, ...(parsed.adTelemetry || {}) },
@@ -97,6 +120,7 @@ class StorageService {
         bestRunScore: 0,
         coinsCollected: 0,
         feversTriggered: 0,
+        tierClaims: {},
         claimed: [],
         masterChestClaimed: false
       };
@@ -113,6 +137,19 @@ class StorageService {
   spendCoins(amount) {
     if (this.data.coins < amount) return false;
     this.data.coins -= amount;
+    this.save();
+    return true;
+  }
+
+  getUpgradeLevel(id) {
+    return Math.min(5, Math.max(0, Number(this.data.upgrades?.[id] || 0)));
+  }
+
+  upgradeStat(id, cost) {
+    const cur = this.getUpgradeLevel(id);
+    if (cur >= 5 || !this.spendCoins(cost)) return false;
+    if (!this.data.upgrades) this.data.upgrades = { feverDur: 0, magnetPower: 0, captureZone: 0 };
+    this.data.upgrades[id] = cur + 1;
     this.save();
     return true;
   }

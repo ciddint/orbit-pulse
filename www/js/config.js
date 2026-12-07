@@ -17,11 +17,15 @@ export const ADMOB_CONFIG = {
   caps: {
     minGamesBetweenInterstitial: 3,
     minSecondsBetweenInterstitial: 45,
+    minTotalGamesBeforeInterstitial: 5,
+    minScoreForInterstitial: 5,
     skipInterstitialIfRewardedUsed: true,
     minScoreForRevive: 3,
     minCoinsForDoubleReward: 2,
     shopAdCoinReward: 40,
-    shopAdCooldownSeconds: 45
+    shopAdCooldownSeconds: 45,
+    headstartCost: 50,
+    headstartRings: 8
   },
   // Realistic benchmark eCPMs (USD per 1,000 impressions) for creator revenue simulation
   ecpmPresets: {
@@ -146,40 +150,111 @@ export const DAILY_MASTER_CHEST_REWARD = 350;
 
 export const DAILY_MISSIONS = [
   {
-    id: 'play_25',
+    id: 'play',
     type: 'gamesPlayed',
-    target: 25,
-    reward: 80,
-    title: { tr: '25 oyun oyna', en: 'Play 25 games' }
+    legacyId: 'play_25',
+    tiers: [
+      { target: 5, reward: 30 },
+      { target: 15, reward: 60 },
+      { target: 30, reward: 110 }
+    ],
+    title: { tr: '{t} oyun oyna', en: 'Play {t} games' }
   },
   {
-    id: 'perfect_50',
+    id: 'perfect',
     type: 'perfects',
-    target: 50,
-    reward: 120,
-    title: { tr: 'Toplam 50 PERFECT atış yap', en: 'Land 50 PERFECT shots' }
+    legacyId: 'perfect_50',
+    tiers: [
+      { target: 10, reward: 40 },
+      { target: 25, reward: 80 },
+      { target: 50, reward: 140 }
+    ],
+    title: { tr: '{t} PERFECT atış yap', en: 'Land {t} PERFECT shots' }
   },
   {
-    id: 'score_60',
+    id: 'score',
     type: 'bestRunScore',
-    target: 60,
-    reward: 180,
-    title: { tr: 'Tek oyunda 60 skora ulaş', en: 'Reach score 60 in one run' }
+    legacyId: 'score_60',
+    tiers: [
+      { target: 15, reward: 50 },
+      { target: 35, reward: 100 },
+      { target: 60, reward: 180 }
+    ],
+    title: { tr: 'Tek oyunda {t} skora ulaş', en: 'Reach score {t} in one run' }
   },
   {
-    id: 'coins_300',
+    id: 'coins',
     type: 'coinsCollected',
-    target: 300,
-    reward: 140,
-    title: { tr: 'Toplam 300 enerji kristali topla', en: 'Collect 300 energy gems' }
+    legacyId: 'coins_300',
+    tiers: [
+      { target: 60, reward: 40 },
+      { target: 150, reward: 90 },
+      { target: 300, reward: 150 }
+    ],
+    title: { tr: '{t} enerji kristali topla', en: 'Collect {t} energy gems' }
   },
   {
-    id: 'fever_8',
+    id: 'fever',
     type: 'feversTriggered',
-    target: 8,
-    reward: 200,
-    title: { tr: '8 kez FEVER MODU aç', en: 'Trigger FEVER MODE 8 times' }
+    legacyId: 'fever_8',
+    tiers: [
+      { target: 2, reward: 50 },
+      { target: 5, reward: 100 },
+      { target: 8, reward: 200 }
+    ],
+    title: { tr: '{t} kez FEVER MODU aç', en: 'Trigger FEVER MODE {t} times' }
   }
+];
+
+export const UPGRADES = [
+  {
+    id: 'feverDur',
+    icon: '🔥',
+    costs: [120, 240, 420, 680, 1000],
+    name: { tr: 'Fever Çekirdeği', en: 'Fever Core' },
+    desc: { tr: 'Seviye başına +0.4sn FEVER süresi', en: '+0.4s FEVER duration per level' }
+  },
+  {
+    id: 'magnetPower',
+    icon: '🧲',
+    costs: [120, 240, 420, 680, 1000],
+    name: { tr: 'Kristal Çekimi', en: 'Gem Tractor' },
+    desc: { tr: 'Seviye başına +22px çekim & +%10 kristal şansı', en: '+22px pull & +10% gem spawn per level' }
+  },
+  {
+    id: 'captureZone',
+    icon: '🎯',
+    costs: [150, 300, 500, 780, 1150],
+    name: { tr: 'Yakalama Alanı', en: 'Orbit Stabilizer' },
+    desc: { tr: 'Seviye başına +1.8px daha geniş halka yakalama', en: '+1.8px wider ring capture per level' }
+  }
+];
+
+export const LEAGUES = [
+  { id: 'bronze', minScore: 0, icon: '🥉', color: '#cd7f32', name: { tr: 'Bronz Yörünge', en: 'Bronze Orbit' } },
+  { id: 'silver', minScore: 15, icon: '🥈', color: '#cbd5e1', name: { tr: 'Gümüş Nabız', en: 'Silver Pulse' } },
+  { id: 'gold', minScore: 35, icon: '🥇', color: '#ffd166', name: { tr: 'Altın Yıldız', en: 'Gold Star' } },
+  { id: 'emerald', minScore: 60, icon: '💠', color: '#06d6a0', name: { tr: 'Zümrüt Nebula', en: 'Emerald Nebula' } },
+  { id: 'nova', minScore: 100, icon: '🌟', color: '#c77dff', name: { tr: 'Nova Ustası', en: 'Nova Master' } },
+  { id: 'legend', minScore: 150, icon: '👑', color: '#ff4d6d', name: { tr: 'Kozmik Efsane', en: 'Cosmic Legend' } }
+];
+
+export const LEAGUE_RIVALS = [
+  { name: 'AstroKaan', score: 220 },
+  { name: 'Nebula_X', score: 175 },
+  { name: 'VortexTR', score: 145 },
+  { name: 'StarPulse', score: 118 },
+  { name: 'NovaEce', score: 96 },
+  { name: 'LunaDrift', score: 78 },
+  { name: 'Krypton99', score: 62 },
+  { name: 'HyperMert', score: 49 },
+  { name: 'OrionAce', score: 38 },
+  { name: 'CosmoDeniz', score: 29 },
+  { name: 'SolarAlp', score: 22 },
+  { name: 'OrbitBot', score: 16 },
+  { name: 'PixelYigit', score: 11 },
+  { name: 'SparkZey', score: 7 },
+  { name: 'Rookie7', score: 5 }
 ];
 
 export const I18N = {
@@ -220,8 +295,13 @@ export const I18N = {
     adSimInterstitial: 'GEÇİŞ REKLAMI (SİMÜLASYON)',
     adSimBody: 'Android APK/AAB oluşturduğunda burada gerçek Google AdMob videosu oynayacak.',
     adSimWait: 'Ödül için bekle:',
+    adSimWaitInter: 'Kapatılabilir:',
+    adSimReady: '✓ Hazır',
     adSimSkip: 'Kapat',
     adSimClaim: 'Ödülü Al',
+    revSessionEst: 'Test Oturumu Tahmini',
+    revDauLabel: 'Günlük Aktif Oyuncu (DAU)',
+    revMonthlyEst: 'Tahmini Aylık Gelir',
     bannerLabel: 'AdMob Banner Alanı (320×50) — Güvenli Alt Şerit',
     fever: 'FEVER MODU!',
     perfect: 'MÜKEMMEL!',
@@ -240,12 +320,45 @@ export const I18N = {
     shieldPicked: 'KALKAN KAZANILDI!',
     privacyLink: 'Gizlilik Politikası',
     masterChestTitle: 'GÜNLÜK MASTER SANDIK',
-    masterChestDesc: 'Tüm görevleri tamamla ve büyük ödülü aç!',
+    masterChestDesc: '5 görevde en az Bronz kademeyi aç ve ödülü kap!',
     masterChestClaim: 'SANDIĞI AÇ',
     masterChest2x: '2x SANDIK AÇ',
     milestoneHit: 'HEDEF AŞILDI!',
     activePerkPrefix: 'AKTİF GÜÇ',
-    feverBanner: '🔥 FEVER 2x SKOR & KRİSTAL'
+    feverBanner: '🔥 FEVER 2x SKOR & KRİSTAL',
+    lockNow: 'ŞİMDİ!',
+    doubleSkip: '⚡ SÜPER SIÇRAMA!',
+    nearMiss: '⚡ KIL PAYI!',
+    warpGate: '⚡ HİPER GEÇİT!',
+    bossShattered: '👑 ÇEKİRDEK PARÇALANDI!',
+    gravityRing: 'ÇEKİM',
+    recordLine: '👑 REKOR',
+    challengeLine: '⚔️ HEDEF',
+    challengeCleared: '🏆 MEYDAN OKUMA TAMAM!',
+    challengeBanner: '⚔️ MEYDAN OKUMA: {n} SKORU GEÇ!',
+    challengeBtn: '⚔️ MEYDAN OKU',
+    challengeCopied: 'Meydan okuma linki kopyalandı!',
+    tabSkins: '✨ KOSTÜMLER',
+    tabLab: '🧪 LABORATUVAR',
+    labUpgrade: 'GELİŞTİR',
+    labMax: 'MAKS',
+    labTitle: 'YÖRÜNGE LABORATUVARI',
+    headstartBtn: 'WARP +8',
+    headstartArmed: 'WARP HAZIR',
+    leagueTitle: 'KOZMİK LİG',
+    leagueYou: 'SEN',
+    leagueNext: 'Üst lige {n} puan kaldı',
+    leagueMax: 'Zirvedesin! Kozmik Efsane',
+    luckyTrialBtn: '🎁 1 TUR ÜCRETSİZ DENE:',
+    luckyTrialActive: '🎁 DENEME AKTİF:',
+    tierBronze: 'BRONZ',
+    tierSilver: 'GÜMÜŞ',
+    tierGold: 'ALTIN',
+    tierMax: 'TAMAMLANDI',
+    nearChallenge: '⚔️ Meydan okumaya sadece {n} puan kaldı!',
+    nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
+    nearSkin: '✨ {name} kostümüne {n} ◆ kaldı!',
+    nearMission: '🎯 "{title}" görevine çok az kaldı ({cur}/{tgt})!'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -284,8 +397,13 @@ export const I18N = {
     adSimInterstitial: 'INTERSTITIAL AD (SIMULATOR)',
     adSimBody: 'Once built with Capacitor for Android, real Google AdMob video ads will play here.',
     adSimWait: 'Reward in:',
+    adSimWaitInter: 'Close in:',
+    adSimReady: '✓ Ready',
     adSimSkip: 'Close',
     adSimClaim: 'Claim Reward',
+    revSessionEst: 'Estimated Session Revenue',
+    revDauLabel: 'Daily Active Users (DAU)',
+    revMonthlyEst: 'Projected Monthly Revenue',
     bannerLabel: 'AdMob Banner Slot (320×50) — Policy-Safe Zone',
     fever: 'FEVER MODE!',
     perfect: 'PERFECT!',
@@ -304,11 +422,44 @@ export const I18N = {
     shieldPicked: 'SHIELD PICKED!',
     privacyLink: 'Privacy Policy',
     masterChestTitle: 'DAILY MASTER CHEST',
-    masterChestDesc: 'Complete all 5 missions to unlock the mega reward!',
+    masterChestDesc: 'Clear at least Bronze tier on all 5 missions to unlock!',
     masterChestClaim: 'OPEN CHEST',
     masterChest2x: 'OPEN 2x CHEST',
     milestoneHit: 'MILESTONE!',
     activePerkPrefix: 'ACTIVE BOOST',
-    feverBanner: '🔥 FEVER 2x SCORE & GEMS'
+    feverBanner: '🔥 FEVER 2x SCORE & GEMS',
+    lockNow: 'LOCK!',
+    doubleSkip: '⚡ DOUBLE SKIP!',
+    nearMiss: '⚡ CLOSE CALL!',
+    warpGate: '⚡ WARP GATE!',
+    bossShattered: '👑 CORE SHATTERED!',
+    gravityRing: 'GRAVITY',
+    recordLine: '👑 BEST',
+    challengeLine: '⚔️ TARGET',
+    challengeCleared: '🏆 CHALLENGE CLEARED!',
+    challengeBanner: '⚔️ CHALLENGE: BEAT SCORE {n}!',
+    challengeBtn: '⚔️ CHALLENGE',
+    challengeCopied: 'Challenge link copied!',
+    tabSkins: '✨ SKINS',
+    tabLab: '🧪 ORBIT LAB',
+    labUpgrade: 'UPGRADE',
+    labMax: 'MAX',
+    labTitle: 'ORBIT LAB MODULES',
+    headstartBtn: 'WARP +8',
+    headstartArmed: 'WARP ARMED',
+    leagueTitle: 'COSMIC LEAGUE',
+    leagueYou: 'YOU',
+    leagueNext: '{n} pts to next league',
+    leagueMax: 'Top tier! Cosmic Legend',
+    luckyTrialBtn: '🎁 FREE 1-RUN TRIAL:',
+    luckyTrialActive: '🎁 TRIAL ACTIVE:',
+    tierBronze: 'BRONZE',
+    tierSilver: 'SILVER',
+    tierGold: 'GOLD',
+    tierMax: 'MASTERED',
+    nearChallenge: '⚔️ Only {n} pts away from winning the Challenge!',
+    nearBest: '🔥 Only {n} pts away from a New Best!',
+    nearSkin: '✨ Only {n} ◆ away from {name}!',
+    nearMission: '🎯 Almost done: "{title}" ({cur}/{tgt})!'
   }
 };

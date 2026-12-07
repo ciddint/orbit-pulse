@@ -1,6 +1,16 @@
 // Orbit Pulse — App Controller, UI Flow, Shop, Missions & Ad Monetization Hooks
 
-import { ADMOB_CONFIG, DAILY_MASTER_CHEST_REWARD, DAILY_MISSIONS, DAILY_REWARDS, I18N, SKINS } from './config.js';
+import {
+  ADMOB_CONFIG,
+  DAILY_MASTER_CHEST_REWARD,
+  DAILY_MISSIONS,
+  DAILY_REWARDS,
+  I18N,
+  LEAGUES,
+  LEAGUE_RIVALS,
+  SKINS,
+  UPGRADES
+} from './config.js';
 import { storage } from './storage.js';
 import { SoundEngine } from './audio.js';
 import { AdService } from './adService.js';
@@ -14,6 +24,18 @@ let reviveInterval = null;
 let lastRunCoins = 0;
 let doubledThisRun = false;
 let toastTimer = null;
+let activeShopTab = 'skins';
+let activeChallengeScore = 0;
+
+try {
+  const params = new URLSearchParams(window.location.search);
+  const ch = Number(params.get('challenge') || 0);
+  if (Number.isFinite(ch) && ch >= 3 && ch <= 9999) {
+    activeChallengeScore = Math.floor(ch);
+  }
+} catch {
+  // Ignore URL parse issues
+}
 
 function getLang() {
   return storage.data.lang || 'tr';
@@ -61,10 +83,11 @@ function openAdSimulator({ type, durationSeconds = 3 }) {
 
       if (elapsed >= totalMs) {
         clearInterval(tick);
-        statusEl.textContent = '✓ Ready';
+        statusEl.textContent = t('adSimReady');
         btnDone.disabled = false;
       } else {
-        statusEl.textContent = `${t('adSimWait')} ${rem}s`;
+        const waitKey = isRewarded ? 'adSimWait' : 'adSimWaitInter';
+        statusEl.textContent = `${t(waitKey)} ${rem}s`;
       }
     }, 60);
 
@@ -122,17 +145,32 @@ const game = new OrbitGame($('game-canvas'), {
     $('stage-wrap').classList.remove('fever-active');
     $('hud-fever-banner').classList.add('hidden');
 
+    // Clear 1-run lucky trial after the run finishes
+    if (storage.data.trialSkinId) {
+      storage.data.trialSkinId = null;
+      storage.save();
+      game.setSkin(storage.data.equippedSkin);
+    }
+
+    const prevBest = storage.data.highScore;
     const isNewBest = storage.recordRun({ score, coins: runCoins, perfects, fevers });
     updateGlobalCounters();
 
     // Smart Interstitial check before showing Game Over screen
-    await adService.maybeShowInterstitial({ rewardedUsedInRun });
+    await adService.maybeShowInterstitial({
+      rewardedUsedInRun,
+      score,
+      totalGames: storage.data.totalGames
+    });
 
     $('hud').classList.add('hidden');
     $('go-score').textContent = score;
     $('go-best').textContent = storage.data.highScore;
     $('go-gems').textContent = runCoins;
     $('go-new-best').classList.toggle('hidden', !isNewBest);
+
+    renderNearGoal({ score, isNewBest, prevBest });
+    maybeOfferLuckyTrial();
 
     const canDouble = runCoins >= ADMOB_CONFIG.caps.minCoinsForDoubleReward;
     const dblBtn = $('btn-double-gems');
@@ -155,11 +193,48 @@ function applyI18n() {
   });
 
   updateStartShieldButton();
+  updateHeadstartButton();
   updateMenuPerkPill();
+  updateLeagueBadge();
+  updateChallengeBanner();
+  updateLuckyTrialButtons();
   renderShop();
+  renderLab();
   renderMissions();
   renderDailyModal();
   renderRevenueModal();
+  renderLeagueModal();
+}
+
+function getPlayerLeague(score = storage.data.highScore) {
+  let idx = 0;
+  for (let i = 0; i < LEAGUES.length; i++) {
+    if (score >= LEAGUES[i].minScore) idx = i;
+  }
+  return { league: LEAGUES[idx], next: LEAGUES[idx + 1] || null, idx };
+}
+
+function updateLeagueBadge() {
+  const lang = getLang();
+  const { league } = getPlayerLeague();
+  const iconEl = $('menu-league-icon');
+  const nameEl = $('menu-league-name');
+  if (iconEl) iconEl.textContent = league.icon;
+  if (nameEl) {
+    nameEl.textContent = league.name[lang] || league.name.tr;
+    nameEl.style.color = league.color;
+  }
+}
+
+function updateChallengeBanner() {
+  const el = $('challenge-banner');
+  if (!el) return;
+  if (activeChallengeScore > 0) {
+    el.textContent = t('challengeBanner').replace('{n}', activeChallengeScore);
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+  }
 }
 
 function updateGlobalCounters() {
@@ -169,12 +244,16 @@ function updateGlobalCounters() {
   updateMissionDot();
   updateDailyDot();
   updateStartShieldButton();
+  updateHeadstartButton();
   updateMenuPerkPill();
+  updateLeagueBadge();
+  updateLuckyTrialButtons();
 }
 
 function updateMenuPerkPill() {
   const lang = getLang();
-  const skin = SKINS.find((s) => s.id === storage.data.equippedSkin) || SKINS[0];
+  const activeId = storage.data.trialSkinId || storage.data.equippedSkin;
+  const skin = SKINS.find((s) => s.id === activeId) || SKINS[0];
   const perkText = (skin.perkLabel && (skin.perkLabel[lang] || skin.perkLabel.tr)) || '';
   const el = $('menu-perk-pill');
   if (el) {
@@ -194,14 +273,136 @@ function updateStartShieldButton() {
   lbl.textContent = armed ? t('shieldReady') : t('startShield');
 }
 
+function updateHeadstartButton() {
+  const btn = $('btn-start-headstart');
+  const lbl = $('headstart-label');
+  const costTag = $('headstart-cost-tag');
+  if (!btn || !lbl || !costTag) return;
+  const armed = Boolean(storage.data.pendingHeadstart);
+  btn.classList.toggle('armed', armed);
+  lbl.textContent = armed ? t('headstartArmed') : t('headstartBtn');
+  costTag.classList.toggle('hidden', armed);
+  costTag.textContent = `◆ ${ADMOB_CONFIG.caps.headstartCost}`;
+}
+
+function pickLuckyTrialSkin() {
+  const locked = SKINS.filter((s) => !storage.data.unlockedSkins.includes(s.id) && (s.price >= 800 || s.adUnlockRequired));
+  if (!locked.length) return null;
+  const idx = storage.data.totalGames % locked.length;
+  return locked[idx];
+}
+
+function maybeOfferLuckyTrial() {
+  const tg = storage.data.totalGames || 0;
+  const btn = $('btn-go-trial');
+  if (!btn) return;
+  if (tg > 0 && tg % 4 === 0) {
+    const skin = pickLuckyTrialSkin();
+    if (skin) {
+      const lang = getLang();
+      btn.dataset.skinId = skin.id;
+      btn.textContent = `${t('luckyTrialBtn')} ${skin.name[lang] || skin.name.tr}`;
+      btn.classList.remove('hidden');
+      return;
+    }
+  }
+  btn.classList.add('hidden');
+}
+
+function updateLuckyTrialButtons() {
+  const menuBtn = $('btn-lucky-trial');
+  if (!menuBtn) return;
+  const trialId = storage.data.trialSkinId;
+  if (trialId) {
+    const skin = SKINS.find((s) => s.id === trialId);
+    const lang = getLang();
+    if (skin) {
+      menuBtn.textContent = `${t('luckyTrialActive')} ${skin.name[lang] || skin.name.tr}`;
+      menuBtn.classList.remove('hidden');
+      return;
+    }
+  }
+  menuBtn.classList.add('hidden');
+}
+
+function renderNearGoal({ score, isNewBest, prevBest }) {
+  const box = $('go-near-goal');
+  const txt = $('go-near-text');
+  const fill = $('go-near-fill');
+  if (!box || !txt || !fill) return;
+  const lang = getLang();
+
+  // Priority 1: Close to active challenge
+  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= 10) {
+    const rem = activeChallengeScore - score;
+    txt.textContent = t('nearChallenge').replace('{n}', rem);
+    fill.style.width = `${Math.min(96, Math.round((score / activeChallengeScore) * 100))}%`;
+    box.classList.remove('hidden');
+    return;
+  }
+
+  // Priority 2: Close to beating High Score
+  if (!isNewBest && prevBest >= 5 && prevBest - score > 0 && prevBest - score <= 8) {
+    const rem = prevBest - score;
+    txt.textContent = t('nearBest').replace('{n}', rem);
+    fill.style.width = `${Math.min(96, Math.round((score / prevBest) * 100))}%`;
+    box.classList.remove('hidden');
+    return;
+  }
+
+  // Priority 3: Close to affording next coin skin
+  const nextSkin = SKINS.filter((s) => s.price > 0 && !storage.data.unlockedSkins.includes(s.id)).sort(
+    (a, b) => a.price - b.price
+  )[0];
+  if (nextSkin && nextSkin.price - storage.data.coins > 0 && nextSkin.price - storage.data.coins <= 120) {
+    const rem = nextSkin.price - storage.data.coins;
+    txt.textContent = t('nearSkin')
+      .replace('{n}', rem)
+      .replace('{name}', nextSkin.name[lang] || nextSkin.name.tr);
+    fill.style.width = `${Math.min(96, Math.round((storage.data.coins / nextSkin.price) * 100))}%`;
+    box.classList.remove('hidden');
+    return;
+  }
+
+  // Priority 4: Closest active daily mission tier
+  storage.ensureDailyMissions();
+  const m = storage.data.missions;
+  let bestCandidate = null;
+  DAILY_MISSIONS.forEach((item) => {
+    const tierIdx = m.tierClaims?.[item.id] || 0;
+    if (tierIdx >= item.tiers.length) return;
+    const tgt = item.tiers[tierIdx].target;
+    const cur = Math.min(tgt, m[item.type] || 0);
+    const ratio = cur / tgt;
+    if (ratio >= 0.4 && cur < tgt && (!bestCandidate || ratio > bestCandidate.ratio)) {
+      bestCandidate = { item, cur, tgt, ratio };
+    }
+  });
+  if (bestCandidate) {
+    const mTitle = (bestCandidate.item.title[lang] || bestCandidate.item.title.tr).replace('{t}', bestCandidate.tgt);
+    txt.textContent = t('nearMission')
+      .replace('{title}', mTitle)
+      .replace('{cur}', bestCandidate.cur)
+      .replace('{tgt}', bestCandidate.tgt);
+    fill.style.width = `${Math.round(bestCandidate.ratio * 100)}%`;
+    box.classList.remove('hidden');
+    return;
+  }
+
+  box.classList.add('hidden');
+}
+
 function updateMissionDot() {
   storage.ensureDailyMissions();
   const m = storage.data.missions;
-  const hasClaimable = DAILY_MISSIONS.some(
-    (item) => (m[item.type] || 0) >= item.target && !m.claimed.includes(item.id)
-  );
-  const allCompleted = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
-  const masterReady = allCompleted && !m.masterChestClaimed;
+  const claims = m.tierClaims || {};
+  const hasClaimable = DAILY_MISSIONS.some((item) => {
+    const tierIdx = claims[item.id] || 0;
+    if (tierIdx >= item.tiers.length) return false;
+    return (m[item.type] || 0) >= item.tiers[tierIdx].target;
+  });
+  const allBronzeDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
+  const masterReady = allBronzeDone && !m.masterChestClaimed;
   $('mission-dot').classList.toggle('hidden', !(hasClaimable || masterReady));
 }
 
@@ -215,9 +416,12 @@ function startRun() {
   audio.unlock();
   audio.playUi();
   const useShield = Boolean(storage.data.pendingStartShield);
+  const useHeadstart = Boolean(storage.data.pendingHeadstart);
   storage.data.pendingStartShield = false;
+  storage.data.pendingHeadstart = false;
   storage.save();
   updateStartShieldButton();
+  updateHeadstartButton();
 
   $('screen-menu').classList.add('hidden');
   $('screen-gameover').classList.add('hidden');
@@ -225,11 +429,19 @@ function startRun() {
   $('hud').classList.remove('hidden');
   $('tap-hint').classList.remove('hidden');
 
-  game.setSkin(storage.data.equippedSkin);
-  game.startNewRun({ startShield: useShield });
+  const skinId = storage.data.trialSkinId || storage.data.equippedSkin;
+  game.setSkin(skinId);
+  game.startNewRun({
+    startShield: useShield,
+    headstart: useHeadstart,
+    bestScore: storage.data.highScore,
+    challengeScore: activeChallengeScore,
+    upgrades: storage.data.upgrades || {}
+  });
 }
 
 function goHome() {
+  audio.stopPulse();
   audio.playUi();
   $('stage-wrap').classList.remove('fever-active');
   $('hud-fever-banner').classList.add('hidden');
@@ -353,39 +565,108 @@ function renderShop() {
   });
 }
 
+function switchShopTab(tab) {
+  activeShopTab = tab;
+  $('tab-btn-skins').classList.toggle('active', tab === 'skins');
+  $('tab-btn-lab').classList.toggle('active', tab === 'lab');
+  $('shop-skins-pane').classList.toggle('hidden', tab !== 'skins');
+  $('shop-lab-pane').classList.toggle('hidden', tab !== 'lab');
+}
+
+function renderLab() {
+  const list = $('lab-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const lang = getLang();
+
+  UPGRADES.forEach((up) => {
+    const lvl = storage.getUpgradeLevel(up.id);
+    const maxLvl = up.costs.length;
+    const isMax = lvl >= maxLvl;
+    const cost = isMax ? 0 : up.costs[lvl];
+
+    const row = document.createElement('div');
+    row.className = 'lab-row';
+
+    const pipsHtml = up.costs
+      .map((_, i) => `<span class="lab-pip${i < lvl ? ' on' : ''}"></span>`)
+      .join('');
+
+    const info = document.createElement('div');
+    info.className = 'lab-info';
+    info.innerHTML = `
+      <div class="lab-title">${up.icon} ${up.name[lang] || up.name.tr} <span class="muted">Lv.${lvl}/${maxLvl}</span></div>
+      <div class="lab-desc">${up.desc[lang] || up.desc.tr}</div>
+      <div class="lab-pips">${pipsHtml}</div>
+    `;
+
+    const btn = document.createElement('button');
+    btn.className = 'lab-btn';
+    btn.disabled = isMax;
+    btn.textContent = isMax ? t('labMax') : `◆ ${cost}`;
+    if (!isMax) {
+      btn.addEventListener('click', () => {
+        if (!storage.upgradeStat(up.id, cost)) {
+          showToast(t('insufficientCoins'));
+          return;
+        }
+        audio.playReward();
+        updateGlobalCounters();
+        renderLab();
+      });
+    }
+
+    row.append(info, btn);
+    list.appendChild(row);
+  });
+}
+
 function renderMissions() {
   storage.ensureDailyMissions();
   const list = $('missions-list');
   list.innerHTML = '';
   const lang = getLang();
   const m = storage.data.missions;
+  if (!m.tierClaims) m.tierClaims = {};
 
   DAILY_MISSIONS.forEach((item) => {
-    const val = Math.min(item.target, m[item.type] || 0);
-    const done = val >= item.target;
-    const claimed = m.claimed.includes(item.id);
-    const pct = Math.round((val / item.target) * 100);
+    const tierIdx = Math.min(item.tiers.length, m.tierClaims[item.id] || 0);
+    const allTiersClaimed = tierIdx >= item.tiers.length;
+    const activeTier = allTiersClaimed ? item.tiers[item.tiers.length - 1] : item.tiers[tierIdx];
+    const val = Math.min(activeTier.target, m[item.type] || 0);
+    const done = !allTiersClaimed && val >= activeTier.target;
+    const pct = Math.round((val / activeTier.target) * 100);
+
+    const tierCls = allTiersClaimed ? 'tmax' : tierIdx === 0 ? 't1' : tierIdx === 1 ? 't2' : 't3';
+    const tierLbl = allTiersClaimed
+      ? t('tierMax')
+      : tierIdx === 0
+        ? t('tierBronze')
+        : tierIdx === 1
+          ? t('tierSilver')
+          : t('tierGold');
 
     const row = document.createElement('div');
     row.className = 'mission-row';
 
+    const titleStr = (item.title[lang] || item.title.tr).replace('{t}', activeTier.target);
     const info = document.createElement('div');
     info.className = 'mission-info';
     info.innerHTML = `
-      <div class="mission-title">${item.title[lang] || item.title.tr}</div>
+      <div class="mission-title"><span class="tier-badge ${tierCls}">${tierLbl}</span>${titleStr}</div>
       <div class="mission-bar"><div class="mission-bar-fill" style="width:${pct}%"></div></div>
-      <div class="mission-meta">${val} / ${item.target} • ◆ +${item.reward}</div>
+      <div class="mission-meta">${val} / ${activeTier.target} • ◆ +${activeTier.reward}</div>
     `;
 
     const btn = document.createElement('button');
-    btn.className = `mission-claim${done && !claimed ? ' ready' : ''}`;
-    btn.disabled = !done || claimed;
-    btn.textContent = claimed ? t('claimed') : done ? `${t('claim')} +${item.reward}` : `${val}/${item.target}`;
+    btn.className = `mission-claim${done ? ' ready' : ''}`;
+    btn.disabled = !done;
+    btn.textContent = allTiersClaimed ? t('claimed') : done ? `${t('claim')} +${activeTier.reward}` : `${val}/${activeTier.target}`;
 
-    if (done && !claimed) {
+    if (done) {
       btn.addEventListener('click', () => {
-        storage.data.missions.claimed.push(item.id);
-        storage.addCoins(item.reward);
+        storage.data.missions.tierClaims[item.id] = tierIdx + 1;
+        storage.addCoins(activeTier.reward);
         audio.playReward();
         updateGlobalCounters();
         renderMissions();
@@ -396,8 +677,8 @@ function renderMissions() {
     list.appendChild(row);
   });
 
-  // Update Daily Master Chest state
-  const completedCount = DAILY_MISSIONS.filter((item) => (m[item.type] || 0) >= item.target).length;
+  // Update Daily Master Chest state (unlocks once all 5 missions reach at least Bronze target)
+  const completedCount = DAILY_MISSIONS.filter((item) => (m[item.type] || 0) >= item.tiers[0].target).length;
   const allDone = completedCount === DAILY_MISSIONS.length;
   const chestBox = $('master-chest-box');
   chestBox.classList.toggle('ready', allDone && !m.masterChestClaimed);
@@ -408,6 +689,45 @@ function renderMissions() {
   $('mc-actions').classList.toggle('hidden', !allDone || Boolean(m.masterChestClaimed));
   $('mc-2x-label').textContent = `${t('masterChest2x')} (+${DAILY_MASTER_CHEST_REWARD * 2})`;
   $('btn-master-chest-free').textContent = `${t('masterChestClaim')} (+${DAILY_MASTER_CHEST_REWARD})`;
+}
+
+function renderLeagueModal() {
+  const list = $('league-list');
+  if (!list) return;
+  const lang = getLang();
+  const best = storage.data.highScore;
+  const { league, next } = getPlayerLeague(best);
+
+  $('league-modal-icon').textContent = league.icon;
+  $('league-modal-name').textContent = league.name[lang] || league.name.tr;
+  $('league-modal-name').style.color = league.color;
+
+  if (next) {
+    const rem = Math.max(1, next.minScore - best);
+    const span = Math.max(1, next.minScore - league.minScore);
+    const pct = Math.min(100, Math.round(((best - league.minScore) / span) * 100));
+    $('league-modal-next').textContent = `${t('leagueNext').replace('{n}', rem)} (${next.icon} ${next.name[lang] || next.name.tr})`;
+    $('league-modal-fill').style.width = `${pct}%`;
+  } else {
+    $('league-modal-next').textContent = t('leagueMax');
+    $('league-modal-fill').style.width = '100%';
+  }
+
+  const entries = [
+    ...LEAGUE_RIVALS.map((r) => ({ ...r, isYou: false })),
+    { name: `👑 ${t('leagueYou')}`, score: best, isYou: true }
+  ].sort((a, b) => b.score - a.score || (a.isYou ? -1 : 1));
+
+  list.innerHTML = '';
+  entries.forEach((entry, i) => {
+    const row = document.createElement('div');
+    row.className = `league-row${entry.isYou ? ' is-you' : ''}`;
+    row.innerHTML = `
+      <div><span class="league-rank">#${i + 1}</span> ${entry.name}</div>
+      <strong>${entry.score}</strong>
+    `;
+    list.appendChild(row);
+  });
 }
 
 function renderDailyModal() {
@@ -494,14 +814,35 @@ function bindEvents() {
 
   $('btn-go-shop').addEventListener('click', () => {
     audio.playUi();
+    switchShopTab('skins');
     renderShop();
+    renderLab();
     $('modal-shop').classList.remove('hidden');
   });
 
   $('btn-open-shop').addEventListener('click', () => {
     audio.playUi();
+    switchShopTab('skins');
     renderShop();
+    renderLab();
     $('modal-shop').classList.remove('hidden');
+  });
+
+  $('tab-btn-skins').addEventListener('click', () => {
+    audio.playUi();
+    switchShopTab('skins');
+  });
+
+  $('tab-btn-lab').addEventListener('click', () => {
+    audio.playUi();
+    switchShopTab('lab');
+    renderLab();
+  });
+
+  $('btn-open-league').addEventListener('click', () => {
+    audio.playUi();
+    renderLeagueModal();
+    $('modal-league').classList.remove('hidden');
   });
 
   $('btn-open-missions').addEventListener('click', () => {
@@ -513,7 +854,7 @@ function bindEvents() {
   $('btn-master-chest-free').addEventListener('click', () => {
     storage.ensureDailyMissions();
     const m = storage.data.missions;
-    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
     if (!allDone || m.masterChestClaimed) return;
     m.masterChestClaimed = true;
     storage.addCoins(DAILY_MASTER_CHEST_REWARD);
@@ -526,7 +867,7 @@ function bindEvents() {
   $('btn-master-chest-2x').addEventListener('click', async () => {
     storage.ensureDailyMissions();
     const m = storage.data.missions;
-    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
     if (!allDone || m.masterChestClaimed) return;
     const ok = await adService.showRewarded('daily_master_chest_2x');
     if (!ok) return;
@@ -610,6 +951,63 @@ function bindEvents() {
       storage.save();
       updateStartShieldButton();
       showToast(t('shieldReady'));
+    }
+  });
+
+  // Gems Boost: Headstart Warp +8
+  $('btn-start-headstart').addEventListener('click', () => {
+    if (storage.data.pendingHeadstart) return;
+    const cost = ADMOB_CONFIG.caps.headstartCost || 50;
+    if (!storage.spendCoins(cost)) {
+      showToast(t('insufficientCoins'));
+      return;
+    }
+    storage.data.pendingHeadstart = true;
+    storage.save();
+    audio.playReward();
+    updateGlobalCounters();
+    showToast(t('headstartArmed'));
+  });
+
+  // Lucky 1-Run Trial on Game Over
+  $('btn-go-trial').addEventListener('click', () => {
+    const skinId = $('btn-go-trial').dataset.skinId;
+    if (!skinId) return;
+    storage.data.trialSkinId = skinId;
+    storage.save();
+    startRun();
+  });
+
+  // Share Challenge Link
+  $('btn-share-challenge').addEventListener('click', async () => {
+    const best = Math.max(3, Number($('go-score').textContent || storage.data.highScore || 10));
+    const url = `https://ciddint.github.io/orbit-pulse/?challenge=${best}`;
+    audio.playUi();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Orbit Pulse', text: t('challengeBanner').replace('{n}', best), url });
+        return;
+      }
+    } catch {
+      // User cancelled share or unsupported, fallback to clipboard
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        showToast(t('challengeCopied'));
+        return;
+      }
+    } catch {
+      // Fallback below
+    }
+    window.prompt('Challenge Link:', url);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      audio.stopPulse();
+    } else if (game.state === 'ORBITING' || game.state === 'FLYING' || game.state === 'WARPING') {
+      audio.startPulse();
     }
   });
 
