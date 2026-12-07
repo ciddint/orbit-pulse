@@ -64,6 +64,20 @@ body {
   flex: 1;
   width: 100%;
   overflow: hidden;
+  transition: box-shadow 0.25s ease;
+}
+
+#stage-wrap.fever-active {
+  animation: feverStagePulse 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes feverStagePulse {
+  from {
+    box-shadow: inset 0 0 28px rgba(255, 214, 10, 0.45), inset 0 0 10px rgba(255, 60, 172, 0.5);
+  }
+  to {
+    box-shadow: inset 0 0 46px rgba(255, 214, 10, 0.72), inset 0 0 18px rgba(255, 60, 172, 0.85);
+  }
 }
 
 #game-canvas {
@@ -108,6 +122,13 @@ body {
   font-weight: 900;
   letter-spacing: -1px;
   text-shadow: 0 4px 18px rgba(56, 249, 215, 0.4);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+#hud-score.fever-score {
+  color: #ffe66d;
+  transform: scale(1.1);
+  text-shadow: 0 0 24px rgba(255, 214, 10, 0.9), 0 0 10px rgba(255, 60, 172, 0.8);
 }
 
 .fever-bar {
@@ -123,7 +144,33 @@ body {
   height: 100%;
   background: linear-gradient(90deg, var(--cyan), var(--gold));
   border-radius: 99px;
-  transition: width 0.2s ease;
+  transition: width 0.15s ease;
+}
+
+#hud-fever-fill.fever-hot {
+  background: linear-gradient(90deg, #ff3cac, #ffe66d, #ff9f1c);
+  box-shadow: 0 0 12px rgba(255, 214, 10, 0.9);
+}
+
+.fever-banner {
+  align-self: center;
+  margin-top: 8px;
+  margin-bottom: auto;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 60, 172, 0.88), rgba(255, 179, 28, 0.92));
+  border: 1px solid rgba(255, 240, 150, 0.8);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  box-shadow: 0 0 22px rgba(255, 179, 28, 0.65);
+  animation: feverPop 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+@keyframes feverPop {
+  from { opacity: 0; transform: scale(0.75); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .hud-right {

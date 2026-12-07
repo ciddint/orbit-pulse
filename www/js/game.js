@@ -69,6 +69,7 @@ export class OrbitGame {
     this.shockwaves = [];
     this.popups = [];
     this.stars = [];
+    this.speedLines = [];
     this.trail = [];
 
     // Orb state
@@ -87,6 +88,9 @@ export class OrbitGame {
     this.shake = 0;
     this.flashAlpha = 0;
     this.flashColor = '#ffffff';
+    this.hitStopTimer = 0;
+    this.feverSparksTimer = 0;
+    this.feverHudTick = 0;
     this.deathTimer = 0;
     this.hueShift = 0;
 
@@ -137,6 +141,16 @@ export class OrbitGame {
         alpha: 0.25 + Math.random() * 0.65,
         depth: 0.15 + Math.random() * 0.55,
         twinkle: Math.random() * Math.PI * 2
+      });
+    }
+    this.speedLines = [];
+    for (let i = 0; i < 18; i++) {
+      this.speedLines.push({
+        x: Math.random() * WORLD_WIDTH,
+        y: Math.random() * 900,
+        len: 45 + Math.random() * 95,
+        speed: 680 + Math.random() * 620,
+        color: i % 2 === 0 ? 'rgba(255, 234, 0, 0.35)' : 'rgba(255, 60, 172, 0.32)'
       });
     }
   }
@@ -410,7 +424,12 @@ export class OrbitGame {
     }
   }
 
-  update(dt) {
+  update(rawDt) {
+    let dt = rawDt;
+    if (this.hitStopTimer > 0) {
+      this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
+      dt = rawDt * 0.18;
+    }
     this.time += dt;
     this.hueShift += dt * 160;
 
@@ -432,8 +451,28 @@ export class OrbitGame {
     // Fever & magnet countdowns
     if (this.feverTimer > 0 && (this.state === 'ORBITING' || this.state === 'FLYING')) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
-      if (this.feverTimer === 0) {
-        this.feverCharge = 0;
+      for (const sl of this.speedLines) {
+        sl.y += sl.speed * dt;
+        if (sl.y > this.height + 40) {
+          sl.y = -sl.len - Math.random() * 60;
+          sl.x = Math.random() * WORLD_WIDTH;
+        }
+      }
+      this.feverSparksTimer += dt;
+      if (this.feverSparksTimer >= 0.04) {
+        this.feverSparksTimer = 0;
+        this.spawnBurst(
+          this.orb.x,
+          this.orb.y,
+          Math.random() < 0.5 ? '#ffea00' : '#ff3cac',
+          2,
+          95
+        );
+      }
+      this.feverHudTick += rawDt;
+      if (this.feverTimer === 0 || this.feverHudTick >= 0.1) {
+        this.feverHudTick = 0;
+        if (this.feverTimer === 0) this.feverCharge = 0;
         this.emitHud();
       }
     }
@@ -527,10 +566,10 @@ export class OrbitGame {
         const dx = g.x - this.orb.x;
         const dy = g.y - this.orb.y;
         const dist = Math.hypot(dx, dy);
-        const magnetDist = this.magnetTimer > 0 ? 175 : isFever ? 78 : 42;
+        const magnetDist = this.magnetTimer > 0 ? 185 : isFever ? 140 : 42;
         if (dist < magnetDist) {
-          g.x = lerp(g.x, this.orb.x, this.magnetTimer > 0 ? 0.48 : 0.35);
-          g.y = lerp(g.y, this.orb.y, this.magnetTimer > 0 ? 0.48 : 0.35);
+          g.x = lerp(g.x, this.orb.x, this.magnetTimer > 0 || isFever ? 0.48 : 0.35);
+          g.y = lerp(g.y, this.orb.y, this.magnetTimer > 0 || isFever ? 0.48 : 0.35);
         }
         if (dist < ORB_RADIUS + g.r + 9) {
           g.collected = true;
@@ -662,7 +701,8 @@ export class OrbitGame {
     if (isPerfect) {
       this.combo += 1;
       this.perfectsInRun += 1;
-      points += isFever ? 2 : 1;
+      points += 1;
+      if (isFever) points *= 2; // True 2x score multiplier during FEVER!
       const bonusGems = ring.isBonus ? 3 : 1;
       this.runCoins += bonusGems;
 
@@ -673,15 +713,27 @@ export class OrbitGame {
           this.feverTimer = this.getFeverDuration();
           this.feverCharge = threshold;
           this.feversInRun += 1;
+          this.hitStopTimer = 0.095;
+          this.shake = 16;
           this.flashColor = '#ffea00';
-          this.flashAlpha = 0.25;
+          this.flashAlpha = 0.42;
           this.audio.playFever();
           this.vibrate([24, 28, 36, 28, 44]);
-          this.addPopup(ring.x, ring.y - 72, this.t('fever'), '#ffea00', 1.25);
+          this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 140);
+          this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 95);
+          this.spawnBurst(ring.x, ring.y, '#ffea00', 18, 290);
+          this.spawnBurst(ring.x, ring.y, '#ff3cac', 14, 250);
+          this.spawnBurst(ring.x, ring.y, '#38f9d7', 10, 220);
+          this.addPopup(ring.x, ring.y - 74, '🔥 FEVER 2x!', '#ffea00', 1.38);
         }
+      } else {
+        // Landing a PERFECT while in Fever extends Fever duration!
+        this.feverTimer = Math.min(this.getFeverDuration(), this.feverTimer + 1.2);
+        this.audio.playFeverExtend();
+        this.addPopup(ring.x, ring.y - 72, '+1.2s 🔥', '#ff3cac', 1.05);
       }
 
-      this.shake = 7;
+      this.shake = Math.max(this.shake, 7);
       this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 78);
       this.spawnBurst(this.orb.x, this.orb.y, '#ffea00', 22, 220);
       const comboLabel = this.combo > 1 ? `${this.t('perfect')} x${this.combo}` : this.t('perfect');
@@ -689,14 +741,16 @@ export class OrbitGame {
       this.audio.playPerfect(this.combo);
       this.vibrate([14, 20, 20]);
     } else {
-      if (!isFever) {
+      if (isFever) {
+        points *= 2;
+      } else {
         this.combo = 0;
         this.feverCharge = Math.max(0, this.feverCharge - 1);
       }
       this.shake = 3.5;
       this.spawnShockwave(ring.x, ring.y, this.getPalette().accent, ring.radius + 54);
       this.spawnBurst(this.orb.x, this.orb.y, this.getOrbColor(), 14, 160);
-      this.addPopup(ring.x, ring.y - 36, `+${points}`, '#ffffff', 0.95);
+      this.addPopup(ring.x, ring.y - 36, `+${points}`, isFever ? '#ffea00' : '#ffffff', isFever ? 1.1 : 0.95);
       this.audio.playCapture();
       this.vibrate(12);
     }
@@ -819,6 +873,7 @@ export class OrbitGame {
         combo: this.combo,
         feverCharge: this.feverCharge,
         feverActive: this.feverTimer > 0,
+        feverRemaining: this.feverTimer,
         feverPct: this.feverTimer > 0 ? this.feverTimer / feverDuration : this.feverCharge / feverThreshold,
         shieldCharges: this.shieldCharges,
         magnetActive: this.magnetTimer > 0
@@ -859,10 +914,24 @@ export class OrbitGame {
       this.height * 0.32,
       300
     );
-    neb.addColorStop(0, this.feverTimer > 0 ? 'rgba(255, 234, 0, 0.14)' : 'rgba(79, 172, 254, 0.10)');
+    neb.addColorStop(0, this.feverTimer > 0 ? 'rgba(255, 234, 0, 0.22)' : 'rgba(79, 172, 254, 0.10)');
     neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = neb;
     ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
+
+    // Hyper-speed neon streaks during FEVER MODE
+    if (this.feverTimer > 0) {
+      ctx.save();
+      ctx.lineWidth = 2;
+      for (const sl of this.speedLines) {
+        ctx.strokeStyle = sl.color;
+        ctx.beginPath();
+        ctx.moveTo(sl.x, sl.y);
+        ctx.lineTo(sl.x, sl.y + sl.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Parallax starfield
     for (const st of this.stars) {
@@ -1016,6 +1085,16 @@ export class OrbitGame {
       ctx.fillStyle = this.flashColor;
       ctx.globalAlpha = this.flashAlpha;
       ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
+      ctx.restore();
+    }
+
+    // Pulsing golden-magenta border aura during FEVER MODE
+    if (this.feverTimer > 0) {
+      ctx.save();
+      const pulse = 0.45 + 0.35 * Math.sin(this.time * 14);
+      ctx.strokeStyle = `rgba(255, 214, 10, ${pulse.toFixed(2)})`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, WORLD_WIDTH - 6, this.height - 6);
       ctx.restore();
     }
   }

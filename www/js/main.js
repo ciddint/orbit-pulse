@@ -92,9 +92,19 @@ const game = new OrbitGame($('game-canvas'), {
   audio,
   getLang,
   onHudUpdate: (hud) => {
-    $('hud-score').textContent = hud.score;
+    const scoreEl = $('hud-score');
+    const feverFillEl = $('hud-fever-fill');
+    const feverBannerEl = $('hud-fever-banner');
+    scoreEl.textContent = hud.score;
+    scoreEl.classList.toggle('fever-score', Boolean(hud.feverActive));
     $('hud-gems').textContent = hud.runCoins;
-    $('hud-fever-fill').style.width = `${Math.round(hud.feverPct * 100)}%`;
+    feverFillEl.style.width = `${Math.round(hud.feverPct * 100)}%`;
+    feverFillEl.classList.toggle('fever-hot', Boolean(hud.feverActive));
+    $('stage-wrap').classList.toggle('fever-active', Boolean(hud.feverActive));
+    feverBannerEl.classList.toggle('hidden', !hud.feverActive);
+    if (hud.feverActive) {
+      feverBannerEl.textContent = `${t('feverBanner')} • ${Number(hud.feverRemaining || 0).toFixed(1)}s`;
+    }
     const shieldEl = $('hud-shield-badge');
     shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
     shieldEl.textContent = hud.shieldCharges > 1 ? `🛡×${hud.shieldCharges}` : '🛡';
@@ -109,6 +119,8 @@ const game = new OrbitGame($('game-canvas'), {
   onGameOver: async ({ score, runCoins, perfects, fevers = 0, rewardedUsedInRun }) => {
     lastRunCoins = runCoins;
     doubledThisRun = false;
+    $('stage-wrap').classList.remove('fever-active');
+    $('hud-fever-banner').classList.add('hidden');
 
     const isNewBest = storage.recordRun({ score, coins: runCoins, perfects, fevers });
     updateGlobalCounters();
@@ -219,6 +231,8 @@ function startRun() {
 
 function goHome() {
   audio.playUi();
+  $('stage-wrap').classList.remove('fever-active');
+  $('hud-fever-banner').classList.add('hidden');
   $('screen-gameover').classList.add('hidden');
   $('screen-revive').classList.add('hidden');
   $('hud').classList.add('hidden');

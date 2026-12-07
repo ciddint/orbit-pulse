@@ -81,9 +81,18 @@ export class SoundEngine {
   }
 
   playFever() {
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      this.tone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.15, delay: i * 0.055 });
+    // Sub-bass drop + rapid ascending golden synth rush + shimmering high harmonic chord
+    this.tone({ freq: 120, freqEnd: 48, type: 'sine', duration: 0.34, gain: 0.24 });
+    this.tone({ freq: 95, freqEnd: 42, type: 'triangle', duration: 0.28, gain: 0.14 });
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+      this.tone({ freq: f, type: 'triangle', duration: 0.22, gain: 0.14, delay: i * 0.042 });
     });
+    this.tone({ freq: 2093.0, type: 'sine', duration: 0.38, gain: 0.1, delay: 0.22 });
+  }
+
+  playFeverExtend() {
+    this.tone({ freq: 1046.5, freqEnd: 1567.98, type: 'sine', duration: 0.16, gain: 0.14 });
+    this.tone({ freq: 1567.98, type: 'triangle', duration: 0.2, gain: 0.1, delay: 0.05 });
   }
 
   playReward() {

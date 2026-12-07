@@ -20,8 +20,8 @@ export const ADMOB_CONFIG = {
     skipInterstitialIfRewardedUsed: true,
     minScoreForRevive: 3,
     minCoinsForDoubleReward: 2,
-    shopAdCoinReward: 50,
-    shopAdCooldownSeconds: 30
+    shopAdCoinReward: 40,
+    shopAdCooldownSeconds: 45
   },
   // Realistic benchmark eCPMs (USD per 1,000 impressions) for creator revenue simulation
   ecpmPresets: {
@@ -56,7 +56,7 @@ export const SKINS = [
     name: { tr: 'Güneş Altını', en: 'Solar Gold' },
     perkLabel: { tr: '🧲 12 sn Başlangıç Mıknatısı', en: '🧲 12s Start Magnet' },
     perks: { startMagnetSec: 12 },
-    price: 120,
+    price: 280,
     color: '#ffd166',
     core: '#fff9e6',
     glow: 'rgba(255, 209, 102, 0.8)',
@@ -67,7 +67,7 @@ export const SKINS = [
     name: { tr: 'Sakura Nabız', en: 'Sakura Pulse' },
     perkLabel: { tr: '🎯 +%15 Geniş Yakalama', en: '🎯 +15% Capture Zone' },
     perks: { captureBonusPx: 6 },
-    price: 220,
+    price: 500,
     color: '#ff66b2',
     core: '#ffe6f2',
     glow: 'rgba(255, 102, 178, 0.8)',
@@ -78,7 +78,7 @@ export const SKINS = [
     name: { tr: 'Zümrüt Nova', en: 'Emerald Nova' },
     perkLabel: { tr: '🛡 +1 Başlangıç Kalkanı', en: '🛡 +1 Start Shield' },
     perks: { startShield: 1 },
-    price: 320,
+    price: 800,
     color: '#06d6a0',
     core: '#e6fff7',
     glow: 'rgba(6, 214, 160, 0.8)',
@@ -89,7 +89,7 @@ export const SKINS = [
     name: { tr: 'Kızıl Kuyruklu', en: 'Crimson Comet' },
     perkLabel: { tr: '🔥 2 PERFECT ile FEVER', en: '🔥 2-Perfect FEVER' },
     perks: { feverThreshold: 2 },
-    price: 450,
+    price: 1200,
     color: '#ff4d6d',
     core: '#ffe5ec',
     glow: 'rgba(255, 77, 109, 0.85)',
@@ -100,7 +100,7 @@ export const SKINS = [
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
     perkLabel: { tr: '💎 +%50 Kristal + 10sn Mıknatıs', en: '💎 +50% Gems + 10s Magnet' },
     perks: { gemMultiplier: 1.5, startMagnetSec: 10 },
-    price: 600,
+    price: 1750,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -111,7 +111,7 @@ export const SKINS = [
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
     perkLabel: { tr: '👑 Kalkan + 12sn Mıknatıs + 10sn Fever', en: '👑 Shield + 12s Magnet + 10s Fever' },
     perks: { startShield: 1, startMagnetSec: 12, feverDuration: 10 },
-    price: 900,
+    price: 2800,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -124,7 +124,7 @@ export const SKINS = [
     perkLabel: { tr: '🕳 Kalkan + 2-Perfect FEVER + +3 Bariyer', en: '🕳 Shield + 2-Hit FEVER + +3 Smash' },
     perks: { startShield: 1, feverThreshold: 2, smashBonus: 3 },
     price: 0,
-    adUnlockRequired: 5, // Unlockable purely by watching 5 rewarded ads!
+    adUnlockRequired: 10, // Unlockable purely by watching 10 rewarded ads!
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
@@ -142,43 +142,43 @@ export const DAILY_REWARDS = [
   { day: 7, coins: 300, bonus: true }
 ];
 
-export const DAILY_MASTER_CHEST_REWARD = 250;
+export const DAILY_MASTER_CHEST_REWARD = 350;
 
 export const DAILY_MISSIONS = [
   {
-    id: 'play_10',
+    id: 'play_25',
     type: 'gamesPlayed',
-    target: 10,
-    reward: 60,
-    title: { tr: '10 oyun oyna', en: 'Play 10 games' }
+    target: 25,
+    reward: 80,
+    title: { tr: '25 oyun oyna', en: 'Play 25 games' }
   },
   {
-    id: 'perfect_20',
+    id: 'perfect_50',
     type: 'perfects',
-    target: 20,
-    reward: 90,
-    title: { tr: 'Toplam 20 PERFECT atış yap', en: 'Land 20 PERFECT shots' }
-  },
-  {
-    id: 'score_30',
-    type: 'bestRunScore',
-    target: 30,
+    target: 50,
     reward: 120,
-    title: { tr: 'Tek oyunda 30 skora ulaş', en: 'Reach score 30 in one run' }
+    title: { tr: 'Toplam 50 PERFECT atış yap', en: 'Land 50 PERFECT shots' }
   },
   {
-    id: 'coins_120',
+    id: 'score_60',
+    type: 'bestRunScore',
+    target: 60,
+    reward: 180,
+    title: { tr: 'Tek oyunda 60 skora ulaş', en: 'Reach score 60 in one run' }
+  },
+  {
+    id: 'coins_300',
     type: 'coinsCollected',
-    target: 120,
-    reward: 100,
-    title: { tr: 'Toplam 120 enerji kristali topla', en: 'Collect 120 energy gems' }
+    target: 300,
+    reward: 140,
+    title: { tr: 'Toplam 300 enerji kristali topla', en: 'Collect 300 energy gems' }
   },
   {
-    id: 'fever_3',
+    id: 'fever_8',
     type: 'feversTriggered',
-    target: 3,
-    reward: 150,
-    title: { tr: '3 kez FEVER MODU aç', en: 'Trigger FEVER MODE 3 times' }
+    target: 8,
+    reward: 200,
+    title: { tr: '8 kez FEVER MODU aç', en: 'Trigger FEVER MODE 8 times' }
   }
 ];
 
@@ -206,7 +206,7 @@ export const I18N = {
     playAgain: 'TEKRAR OYNA',
     home: 'ANA MENÜ',
     shopTitle: 'KOSTÜM MAĞAZASI',
-    freeCoinsBtn: 'REKLAM İZLE +50',
+    freeCoinsBtn: 'REKLAM İZLE +40',
     equipped: 'SEÇİLİ',
     equip: 'SEÇ',
     buy: 'AL',
@@ -244,7 +244,8 @@ export const I18N = {
     masterChestClaim: 'SANDIĞI AÇ',
     masterChest2x: '2x SANDIK AÇ',
     milestoneHit: 'HEDEF AŞILDI!',
-    activePerkPrefix: 'AKTİF GÜÇ'
+    activePerkPrefix: 'AKTİF GÜÇ',
+    feverBanner: '🔥 FEVER 2x SKOR & KRİSTAL'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -269,7 +270,7 @@ export const I18N = {
     playAgain: 'PLAY AGAIN',
     home: 'HOME',
     shopTitle: 'ORB SKINS',
-    freeCoinsBtn: 'WATCH AD +50',
+    freeCoinsBtn: 'WATCH AD +40',
     equipped: 'EQUIPPED',
     equip: 'EQUIP',
     buy: 'BUY',
@@ -307,6 +308,7 @@ export const I18N = {
     masterChestClaim: 'OPEN CHEST',
     masterChest2x: 'OPEN 2x CHEST',
     milestoneHit: 'MILESTONE!',
-    activePerkPrefix: 'ACTIVE BOOST'
+    activePerkPrefix: 'ACTIVE BOOST',
+    feverBanner: '🔥 FEVER 2x SCORE & GEMS'
   }
 };
