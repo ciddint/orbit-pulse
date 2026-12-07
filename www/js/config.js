@@ -43,6 +43,8 @@ export const SKINS = [
   {
     id: 'plasma',
     name: { tr: 'Plazma Mavi', en: 'Plasma Cyan' },
+    perkLabel: { tr: 'Dengeli Başlangıç', en: 'Balanced Starter' },
+    perks: {},
     price: 0,
     color: '#38f9d7',
     core: '#ffffff',
@@ -52,7 +54,9 @@ export const SKINS = [
   {
     id: 'solar',
     name: { tr: 'Güneş Altını', en: 'Solar Gold' },
-    price: 80,
+    perkLabel: { tr: '🧲 12 sn Başlangıç Mıknatısı', en: '🧲 12s Start Magnet' },
+    perks: { startMagnetSec: 12 },
+    price: 120,
     color: '#ffd166',
     core: '#fff9e6',
     glow: 'rgba(255, 209, 102, 0.8)',
@@ -61,7 +65,9 @@ export const SKINS = [
   {
     id: 'sakura',
     name: { tr: 'Sakura Nabız', en: 'Sakura Pulse' },
-    price: 140,
+    perkLabel: { tr: '🎯 +%15 Geniş Yakalama', en: '🎯 +15% Capture Zone' },
+    perks: { captureBonusPx: 6 },
+    price: 220,
     color: '#ff66b2',
     core: '#ffe6f2',
     glow: 'rgba(255, 102, 178, 0.8)',
@@ -70,7 +76,9 @@ export const SKINS = [
   {
     id: 'emerald',
     name: { tr: 'Zümrüt Nova', en: 'Emerald Nova' },
-    price: 200,
+    perkLabel: { tr: '🛡 +1 Başlangıç Kalkanı', en: '🛡 +1 Start Shield' },
+    perks: { startShield: 1 },
+    price: 320,
     color: '#06d6a0',
     core: '#e6fff7',
     glow: 'rgba(6, 214, 160, 0.8)',
@@ -79,7 +87,9 @@ export const SKINS = [
   {
     id: 'crimson',
     name: { tr: 'Kızıl Kuyruklu', en: 'Crimson Comet' },
-    price: 280,
+    perkLabel: { tr: '🔥 2 PERFECT ile FEVER', en: '🔥 2-Perfect FEVER' },
+    perks: { feverThreshold: 2 },
+    price: 450,
     color: '#ff4d6d',
     core: '#ffe5ec',
     glow: 'rgba(255, 77, 109, 0.85)',
@@ -88,7 +98,9 @@ export const SKINS = [
   {
     id: 'violet',
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
-    price: 360,
+    perkLabel: { tr: '💎 +%50 Kristal + 10sn Mıknatıs', en: '💎 +50% Gems + 10s Magnet' },
+    perks: { gemMultiplier: 1.5, startMagnetSec: 10 },
+    price: 600,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -97,7 +109,9 @@ export const SKINS = [
   {
     id: 'prism',
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
-    price: 500,
+    perkLabel: { tr: '👑 Kalkan + 12sn Mıknatıs + 10sn Fever', en: '👑 Shield + 12s Magnet + 10s Fever' },
+    perks: { startShield: 1, startMagnetSec: 12, feverDuration: 10 },
+    price: 900,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -107,8 +121,10 @@ export const SKINS = [
   {
     id: 'eclipse',
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
+    perkLabel: { tr: '🕳 Kalkan + 2-Perfect FEVER + +3 Bariyer', en: '🕳 Shield + 2-Hit FEVER + +3 Smash' },
+    perks: { startShield: 1, feverThreshold: 2, smashBonus: 3 },
     price: 0,
-    adUnlockRequired: 3, // Unlockable purely by watching 3 rewarded ads!
+    adUnlockRequired: 5, // Unlockable purely by watching 5 rewarded ads!
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
@@ -126,34 +142,43 @@ export const DAILY_REWARDS = [
   { day: 7, coins: 300, bonus: true }
 ];
 
+export const DAILY_MASTER_CHEST_REWARD = 250;
+
 export const DAILY_MISSIONS = [
   {
-    id: 'play_3',
+    id: 'play_10',
     type: 'gamesPlayed',
-    target: 3,
-    reward: 40,
-    title: { tr: '3 oyun oyna', en: 'Play 3 games' }
-  },
-  {
-    id: 'perfect_5',
-    type: 'perfects',
-    target: 5,
+    target: 10,
     reward: 60,
-    title: { tr: '5 PERFECT atış yap', en: 'Land 5 PERFECT shots' }
+    title: { tr: '10 oyun oyna', en: 'Play 10 games' }
   },
   {
-    id: 'score_15',
+    id: 'perfect_20',
+    type: 'perfects',
+    target: 20,
+    reward: 90,
+    title: { tr: 'Toplam 20 PERFECT atış yap', en: 'Land 20 PERFECT shots' }
+  },
+  {
+    id: 'score_30',
     type: 'bestRunScore',
-    target: 15,
-    reward: 80,
-    title: { tr: 'Tek oyunda 15 skora ulaş', en: 'Reach score 15 in one run' }
+    target: 30,
+    reward: 120,
+    title: { tr: 'Tek oyunda 30 skora ulaş', en: 'Reach score 30 in one run' }
   },
   {
-    id: 'coins_25',
+    id: 'coins_120',
     type: 'coinsCollected',
-    target: 25,
-    reward: 75,
-    title: { tr: '25 enerji kristali topla', en: 'Collect 25 energy gems' }
+    target: 120,
+    reward: 100,
+    title: { tr: 'Toplam 120 enerji kristali topla', en: 'Collect 120 energy gems' }
+  },
+  {
+    id: 'fever_3',
+    type: 'feversTriggered',
+    target: 3,
+    reward: 150,
+    title: { tr: '3 kez FEVER MODU aç', en: 'Trigger FEVER MODE 3 times' }
   }
 ];
 
@@ -213,7 +238,13 @@ export const I18N = {
     dailyClaimedToday: 'Bugünkü ödül alındı! Yarın tekrar gel.',
     magnetActive: 'MIKNATIS AKTİF!',
     shieldPicked: 'KALKAN KAZANILDI!',
-    privacyLink: 'Gizlilik Politikası'
+    privacyLink: 'Gizlilik Politikası',
+    masterChestTitle: 'GÜNLÜK MASTER SANDIK',
+    masterChestDesc: 'Tüm görevleri tamamla ve büyük ödülü aç!',
+    masterChestClaim: 'SANDIĞI AÇ',
+    masterChest2x: '2x SANDIK AÇ',
+    milestoneHit: 'HEDEF AŞILDI!',
+    activePerkPrefix: 'AKTİF GÜÇ'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -270,6 +301,12 @@ export const I18N = {
     dailyClaimedToday: 'Claimed for today! Come back tomorrow.',
     magnetActive: 'GEM MAGNET!',
     shieldPicked: 'SHIELD PICKED!',
-    privacyLink: 'Privacy Policy'
+    privacyLink: 'Privacy Policy',
+    masterChestTitle: 'DAILY MASTER CHEST',
+    masterChestDesc: 'Complete all 5 missions to unlock the mega reward!',
+    masterChestClaim: 'OPEN CHEST',
+    masterChest2x: 'OPEN 2x CHEST',
+    milestoneHit: 'MILESTONE!',
+    activePerkPrefix: 'ACTIVE BOOST'
   }
 };

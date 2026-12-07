@@ -1,6 +1,6 @@
 // Orbit Pulse — App Controller, UI Flow, Shop, Missions & Ad Monetization Hooks
 
-import { ADMOB_CONFIG, DAILY_MISSIONS, DAILY_REWARDS, I18N, SKINS } from './config.js';
+import { ADMOB_CONFIG, DAILY_MASTER_CHEST_REWARD, DAILY_MISSIONS, DAILY_REWARDS, I18N, SKINS } from './config.js';
 import { storage } from './storage.js';
 import { SoundEngine } from './audio.js';
 import { AdService } from './adService.js';
@@ -95,7 +95,9 @@ const game = new OrbitGame($('game-canvas'), {
     $('hud-score').textContent = hud.score;
     $('hud-gems').textContent = hud.runCoins;
     $('hud-fever-fill').style.width = `${Math.round(hud.feverPct * 100)}%`;
-    $('hud-shield-badge').classList.toggle('hidden', !hud.hasShield);
+    const shieldEl = $('hud-shield-badge');
+    shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
+    shieldEl.textContent = hud.shieldCharges > 1 ? `🛡×${hud.shieldCharges}` : '🛡';
     $('hud-magnet-badge').classList.toggle('hidden', !hud.magnetActive);
     if (hud.score > 0) {
       $('tap-hint').classList.add('hidden');
@@ -104,11 +106,11 @@ const game = new OrbitGame($('game-canvas'), {
   onRevivePrompt: () => {
     openReviveOverlay();
   },
-  onGameOver: async ({ score, runCoins, perfects, rewardedUsedInRun }) => {
+  onGameOver: async ({ score, runCoins, perfects, fevers = 0, rewardedUsedInRun }) => {
     lastRunCoins = runCoins;
     doubledThisRun = false;
 
-    const isNewBest = storage.recordRun({ score, coins: runCoins, perfects });
+    const isNewBest = storage.recordRun({ score, coins: runCoins, perfects, fevers });
     updateGlobalCounters();
 
     // Smart Interstitial check before showing Game Over screen
@@ -141,6 +143,7 @@ function applyI18n() {
   });
 
   updateStartShieldButton();
+  updateMenuPerkPill();
   renderShop();
   renderMissions();
   renderDailyModal();
@@ -154,6 +157,17 @@ function updateGlobalCounters() {
   updateMissionDot();
   updateDailyDot();
   updateStartShieldButton();
+  updateMenuPerkPill();
+}
+
+function updateMenuPerkPill() {
+  const lang = getLang();
+  const skin = SKINS.find((s) => s.id === storage.data.equippedSkin) || SKINS[0];
+  const perkText = (skin.perkLabel && (skin.perkLabel[lang] || skin.perkLabel.tr)) || '';
+  const el = $('menu-perk-pill');
+  if (el) {
+    el.textContent = `${t('activePerkPrefix')}: ${perkText}`;
+  }
 }
 
 function updateDailyDot() {
@@ -174,7 +188,9 @@ function updateMissionDot() {
   const hasClaimable = DAILY_MISSIONS.some(
     (item) => (m[item.type] || 0) >= item.target && !m.claimed.includes(item.id)
   );
-  $('mission-dot').classList.toggle('hidden', !hasClaimable);
+  const allCompleted = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
+  const masterReady = allCompleted && !m.masterChestClaimed;
+  $('mission-dot').classList.toggle('hidden', !(hasClaimable || masterReady));
 }
 
 function updateMuteButtons() {
@@ -263,6 +279,10 @@ function renderShop() {
     name.className = 'skin-name';
     name.textContent = skin.name[lang] || skin.name.tr;
 
+    const perk = document.createElement('div');
+    perk.className = 'skin-perk';
+    perk.textContent = (skin.perkLabel && (skin.perkLabel[lang] || skin.perkLabel.tr)) || '';
+
     const btn = document.createElement('button');
     if (equipped) {
       btn.className = 'skin-btn equipped';
@@ -275,6 +295,7 @@ function renderShop() {
         storage.save();
         game.setSkin(skin.id);
         audio.playUi();
+        updateMenuPerkPill();
         renderShop();
       });
     } else if (skin.adUnlockRequired) {
@@ -290,6 +311,7 @@ function renderShop() {
           storage.data.unlockedSkins.push(skin.id);
           storage.data.equippedSkin = skin.id;
           game.setSkin(skin.id);
+          updateMenuPerkPill();
         }
         storage.save();
         renderShop();
@@ -312,7 +334,7 @@ function renderShop() {
       });
     }
 
-    card.append(preview, name, btn);
+    card.append(preview, name, perk, btn);
     grid.appendChild(card);
   });
 }
@@ -359,6 +381,19 @@ function renderMissions() {
     row.append(info, btn);
     list.appendChild(row);
   });
+
+  // Update Daily Master Chest state
+  const completedCount = DAILY_MISSIONS.filter((item) => (m[item.type] || 0) >= item.target).length;
+  const allDone = completedCount === DAILY_MISSIONS.length;
+  const chestBox = $('master-chest-box');
+  chestBox.classList.toggle('ready', allDone && !m.masterChestClaimed);
+  chestBox.classList.toggle('claimed', Boolean(m.masterChestClaimed));
+  $('mc-progress-badge').textContent = m.masterChestClaimed
+    ? `✓ ${t('claimed')}`
+    : `${completedCount}/${DAILY_MISSIONS.length} • ◆ +${DAILY_MASTER_CHEST_REWARD}`;
+  $('mc-actions').classList.toggle('hidden', !allDone || Boolean(m.masterChestClaimed));
+  $('mc-2x-label').textContent = `${t('masterChest2x')} (+${DAILY_MASTER_CHEST_REWARD * 2})`;
+  $('btn-master-chest-free').textContent = `${t('masterChestClaim')} (+${DAILY_MASTER_CHEST_REWARD})`;
 }
 
 function renderDailyModal() {
@@ -459,6 +494,35 @@ function bindEvents() {
     audio.playUi();
     renderMissions();
     $('modal-missions').classList.remove('hidden');
+  });
+
+  $('btn-master-chest-free').addEventListener('click', () => {
+    storage.ensureDailyMissions();
+    const m = storage.data.missions;
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
+    if (!allDone || m.masterChestClaimed) return;
+    m.masterChestClaimed = true;
+    storage.addCoins(DAILY_MASTER_CHEST_REWARD);
+    audio.playReward();
+    updateGlobalCounters();
+    renderMissions();
+    showToast(`+${DAILY_MASTER_CHEST_REWARD} ◆`);
+  });
+
+  $('btn-master-chest-2x').addEventListener('click', async () => {
+    storage.ensureDailyMissions();
+    const m = storage.data.missions;
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.target);
+    if (!allDone || m.masterChestClaimed) return;
+    const ok = await adService.showRewarded('daily_master_chest_2x');
+    if (!ok) return;
+    m.masterChestClaimed = true;
+    const total = DAILY_MASTER_CHEST_REWARD * 2;
+    storage.addCoins(total);
+    audio.playReward();
+    updateGlobalCounters();
+    renderMissions();
+    showToast(`+${total} ◆`);
   });
 
   $('btn-open-daily').addEventListener('click', () => {

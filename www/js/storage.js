@@ -34,7 +34,9 @@ function defaultState() {
       perfects: 0,
       bestRunScore: 0,
       coinsCollected: 0,
-      claimed: []
+      feversTriggered: 0,
+      claimed: [],
+      masterChestClaimed: false
     },
     adTelemetry: {
       bannerImpressions: 0,
@@ -60,10 +62,14 @@ class StorageService {
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
+      const mergedMissions = { ...base.missions, ...(parsed.missions || {}) };
+      if (typeof mergedMissions.feversTriggered !== 'number') mergedMissions.feversTriggered = 0;
+      if (typeof mergedMissions.masterChestClaimed !== 'boolean') mergedMissions.masterChestClaimed = false;
+      if (!Array.isArray(mergedMissions.claimed)) mergedMissions.claimed = [];
       return {
         ...base,
         ...parsed,
-        missions: { ...base.missions, ...(parsed.missions || {}) },
+        missions: mergedMissions,
         dailyStreak: { ...base.dailyStreak, ...(parsed.dailyStreak || {}) },
         adTelemetry: { ...base.adTelemetry, ...(parsed.adTelemetry || {}) },
         skinAdProgress: { ...(parsed.skinAdProgress || {}) }
@@ -90,7 +96,9 @@ class StorageService {
         perfects: 0,
         bestRunScore: 0,
         coinsCollected: 0,
-        claimed: []
+        feversTriggered: 0,
+        claimed: [],
+        masterChestClaimed: false
       };
       this.save();
     }
@@ -109,7 +117,7 @@ class StorageService {
     return true;
   }
 
-  recordRun({ score, coins, perfects }) {
+  recordRun({ score, coins, perfects, fevers = 0 }) {
     this.ensureDailyMissions();
     this.data.totalGames += 1;
     const isNewBest = score > this.data.highScore;
@@ -120,6 +128,7 @@ class StorageService {
     this.data.missions.gamesPlayed += 1;
     this.data.missions.perfects += perfects;
     this.data.missions.coinsCollected += coins;
+    this.data.missions.feversTriggered = (this.data.missions.feversTriggered || 0) + fevers;
     if (score > this.data.missions.bestRunScore) {
       this.data.missions.bestRunScore = score;
     }

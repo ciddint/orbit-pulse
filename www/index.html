@@ -61,6 +61,7 @@
             </div>
             <h1 class="game-title">ORBIT<span>PULSE</span></h1>
             <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
+            <div id="menu-perk-pill" class="perk-pill"></div>
           </div>
 
           <div class="menu-cta-stack">
@@ -180,6 +181,24 @@
             <div class="sheet-header">
               <h3 data-i18n="missionsTitle">GÜNLÜK GÖREVLER</h3>
               <button class="icon-btn small close-modal" data-close="modal-missions">✕</button>
+            </div>
+            <div id="master-chest-box" class="master-chest-box">
+              <div class="mc-top">
+                <div>
+                  <div class="mc-title">🧰 <span data-i18n="masterChestTitle">GÜNLÜK MASTER SANDIK</span></div>
+                  <div class="mc-desc" data-i18n="masterChestDesc">Tüm görevleri tamamla ve büyük ödülü aç!</div>
+                </div>
+                <div id="mc-progress-badge" class="mc-badge">0/5</div>
+              </div>
+              <div id="mc-actions" class="mc-actions hidden">
+                <button id="btn-master-chest-2x" class="btn-gold compact-mc-btn">
+                  <span class="ad-tag dark">AD</span>
+                  <span id="mc-2x-label">2x SANDIK AÇ (+500)</span>
+                </button>
+                <button id="btn-master-chest-free" class="btn-secondary compact-mc-btn">
+                  SANDIĞI AÇ (+250)
+                </button>
+              </div>
             </div>
             <div id="missions-list" class="missions-list"></div>
           </div>
