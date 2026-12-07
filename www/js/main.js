@@ -2,14 +2,15 @@
 
 import {
   ADMOB_CONFIG,
-  DAILY_MASTER_CHEST_REWARD,
   DAILY_MISSIONS,
   DAILY_REWARDS,
   I18N,
   LEAGUES,
   LEAGUE_RIVALS,
   SKINS,
-  UPGRADES
+  UPGRADES,
+  getMasterChestReward,
+  getMissionSpec
 } from './config.js';
 import { storage } from './storage.js';
 import { SoundEngine } from './audio.js';
@@ -154,6 +155,15 @@ const game = new OrbitGame($('game-canvas'), {
 
     const prevBest = storage.data.highScore;
     const isNewBest = storage.recordRun({ score, coins: runCoins, perfects, fevers });
+    const m = storage.data.missions;
+    const week = m.week || 1;
+    const allMissionsCompleted = DAILY_MISSIONS.every(
+      (item) => (m[item.type] || 0) >= getMissionSpec(item, week).target
+    );
+    const unlockedWeek = storage.markMissionDayCompleteIfAllDone(allMissionsCompleted);
+    if (unlockedWeek > 0) {
+      showToast(t('missionWeekNextUnlocked').replace('{w}', unlockedWeek));
+    }
     updateGlobalCounters();
 
     // Smart Interstitial check before showing Game Over screen
@@ -364,14 +374,14 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
     return;
   }
 
-  // Priority 4: Closest active daily mission tier
+  // Priority 4: Closest active daily mission
   storage.ensureDailyMissions();
   const m = storage.data.missions;
+  const week = m.week || 1;
   let bestCandidate = null;
   DAILY_MISSIONS.forEach((item) => {
-    const tierIdx = m.tierClaims?.[item.id] || 0;
-    if (tierIdx >= item.tiers.length) return;
-    const tgt = item.tiers[tierIdx].target;
+    if (m.claimed.includes(item.id)) return;
+    const tgt = getMissionSpec(item, week).target;
     const cur = Math.min(tgt, m[item.type] || 0);
     const ratio = cur / tgt;
     if (ratio >= 0.4 && cur < tgt && (!bestCandidate || ratio > bestCandidate.ratio)) {
@@ -395,14 +405,13 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
 function updateMissionDot() {
   storage.ensureDailyMissions();
   const m = storage.data.missions;
-  const claims = m.tierClaims || {};
+  const week = m.week || 1;
   const hasClaimable = DAILY_MISSIONS.some((item) => {
-    const tierIdx = claims[item.id] || 0;
-    if (tierIdx >= item.tiers.length) return false;
-    return (m[item.type] || 0) >= item.tiers[tierIdx].target;
+    const { target } = getMissionSpec(item, week);
+    return (m[item.type] || 0) >= target && !m.claimed.includes(item.id);
   });
-  const allBronzeDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
-  const masterReady = allBronzeDone && !m.masterChestClaimed;
+  const allCompleted = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= getMissionSpec(item, week).target);
+  const masterReady = allCompleted && !m.masterChestClaimed;
   $('mission-dot').classList.toggle('hidden', !(hasClaimable || masterReady));
 }
 
@@ -627,49 +636,69 @@ function renderMissions() {
   list.innerHTML = '';
   const lang = getLang();
   const m = storage.data.missions;
-  if (!m.tierClaims) m.tierClaims = {};
+  const week = m.week || 1;
+  const daysTotal = storage.data.missionDaysCompleted || 0;
+  const daysInWeek = daysTotal % 7;
+
+  const badgeEl = $('mission-week-badge');
+  const hintEl = $('mission-week-hint');
+  if (badgeEl) {
+    badgeEl.textContent =
+      week >= 10
+        ? t('missionWeekMaxBadge').replace('{w}', week)
+        : t('missionWeekBadge').replace('{w}', week).replace('{d}', daysInWeek);
+  }
+  if (hintEl) {
+    if (week >= 10) {
+      hintEl.classList.add('hidden');
+    } else {
+      hintEl.classList.remove('hidden');
+      hintEl.textContent = t('missionWeekHint').replace('{next}', week + 1);
+    }
+  }
+
+  let completedCount = 0;
 
   DAILY_MISSIONS.forEach((item) => {
-    const tierIdx = Math.min(item.tiers.length, m.tierClaims[item.id] || 0);
-    const allTiersClaimed = tierIdx >= item.tiers.length;
-    const activeTier = allTiersClaimed ? item.tiers[item.tiers.length - 1] : item.tiers[tierIdx];
-    const val = Math.min(activeTier.target, m[item.type] || 0);
-    const done = !allTiersClaimed && val >= activeTier.target;
-    const pct = Math.round((val / activeTier.target) * 100);
-
-    const tierCls = allTiersClaimed ? 'tmax' : tierIdx === 0 ? 't1' : tierIdx === 1 ? 't2' : 't3';
-    const tierLbl = allTiersClaimed
-      ? t('tierMax')
-      : tierIdx === 0
-        ? t('tierBronze')
-        : tierIdx === 1
-          ? t('tierSilver')
-          : t('tierGold');
+    const spec = getMissionSpec(item, week);
+    const val = Math.min(spec.target, m[item.type] || 0);
+    const done = val >= spec.target;
+    if (done) completedCount += 1;
+    const claimed = m.claimed.includes(item.id);
+    const pct = Math.round((val / spec.target) * 100);
 
     const row = document.createElement('div');
     row.className = 'mission-row';
 
-    const titleStr = (item.title[lang] || item.title.tr).replace('{t}', activeTier.target);
+    const titleStr = (item.title[lang] || item.title.tr).replace('{t}', spec.target);
     const info = document.createElement('div');
     info.className = 'mission-info';
     info.innerHTML = `
-      <div class="mission-title"><span class="tier-badge ${tierCls}">${tierLbl}</span>${titleStr}</div>
+      <div class="mission-title">${titleStr}</div>
       <div class="mission-bar"><div class="mission-bar-fill" style="width:${pct}%"></div></div>
-      <div class="mission-meta">${val} / ${activeTier.target} • ◆ +${activeTier.reward}</div>
+      <div class="mission-meta">${val} / ${spec.target} • ◆ +${spec.reward}</div>
     `;
 
     const btn = document.createElement('button');
-    btn.className = `mission-claim${done ? ' ready' : ''}`;
-    btn.disabled = !done;
-    btn.textContent = allTiersClaimed ? t('claimed') : done ? `${t('claim')} +${activeTier.reward}` : `${val}/${activeTier.target}`;
+    btn.className = `mission-claim${done && !claimed ? ' ready' : ''}`;
+    btn.disabled = !done || claimed;
+    btn.textContent = claimed ? t('claimed') : done ? `${t('claim')} +${spec.reward}` : `${val}/${spec.target}`;
 
-    if (done) {
+    if (done && !claimed) {
       btn.addEventListener('click', () => {
-        storage.data.missions.tierClaims[item.id] = tierIdx + 1;
-        storage.addCoins(activeTier.reward);
+        if (storage.data.missions.claimed.includes(item.id)) return;
+        storage.data.missions.claimed.push(item.id);
+        storage.addCoins(spec.reward);
+        const allDoneNow = DAILY_MISSIONS.every(
+          (entry) => (storage.data.missions[entry.type] || 0) >= getMissionSpec(entry, week).target
+        );
+        const unlockedWeek = storage.markMissionDayCompleteIfAllDone(allDoneNow);
         audio.playReward();
         updateGlobalCounters();
         renderMissions();
+        if (unlockedWeek > 0) {
+          showToast(t('missionWeekNextUnlocked').replace('{w}', unlockedWeek));
+        }
       });
     }
 
@@ -677,18 +706,18 @@ function renderMissions() {
     list.appendChild(row);
   });
 
-  // Update Daily Master Chest state (unlocks once all 5 missions reach at least Bronze target)
-  const completedCount = DAILY_MISSIONS.filter((item) => (m[item.type] || 0) >= item.tiers[0].target).length;
+  // Update Daily Master Chest state (unlocks strictly when all 5 missions meet today's week targets)
   const allDone = completedCount === DAILY_MISSIONS.length;
+  const chestReward = getMasterChestReward(week);
   const chestBox = $('master-chest-box');
   chestBox.classList.toggle('ready', allDone && !m.masterChestClaimed);
   chestBox.classList.toggle('claimed', Boolean(m.masterChestClaimed));
   $('mc-progress-badge').textContent = m.masterChestClaimed
     ? `✓ ${t('claimed')}`
-    : `${completedCount}/${DAILY_MISSIONS.length} • ◆ +${DAILY_MASTER_CHEST_REWARD}`;
+    : `${completedCount}/${DAILY_MISSIONS.length} • ◆ +${chestReward}`;
   $('mc-actions').classList.toggle('hidden', !allDone || Boolean(m.masterChestClaimed));
-  $('mc-2x-label').textContent = `${t('masterChest2x')} (+${DAILY_MASTER_CHEST_REWARD * 2})`;
-  $('btn-master-chest-free').textContent = `${t('masterChestClaim')} (+${DAILY_MASTER_CHEST_REWARD})`;
+  $('mc-2x-label').textContent = `${t('masterChest2x')} (+${chestReward * 2})`;
+  $('btn-master-chest-free').textContent = `${t('masterChestClaim')} (+${chestReward})`;
 }
 
 function renderLeagueModal() {
@@ -854,26 +883,31 @@ function bindEvents() {
   $('btn-master-chest-free').addEventListener('click', () => {
     storage.ensureDailyMissions();
     const m = storage.data.missions;
-    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
+    const week = m.week || 1;
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= getMissionSpec(item, week).target);
     if (!allDone || m.masterChestClaimed) return;
     m.masterChestClaimed = true;
-    storage.addCoins(DAILY_MASTER_CHEST_REWARD);
+    const chestReward = getMasterChestReward(week);
+    storage.addCoins(chestReward);
+    storage.markMissionDayCompleteIfAllDone(true);
     audio.playReward();
     updateGlobalCounters();
     renderMissions();
-    showToast(`+${DAILY_MASTER_CHEST_REWARD} ◆`);
+    showToast(`+${chestReward} ◆`);
   });
 
   $('btn-master-chest-2x').addEventListener('click', async () => {
     storage.ensureDailyMissions();
     const m = storage.data.missions;
-    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= item.tiers[0].target);
+    const week = m.week || 1;
+    const allDone = DAILY_MISSIONS.every((item) => (m[item.type] || 0) >= getMissionSpec(item, week).target);
     if (!allDone || m.masterChestClaimed) return;
     const ok = await adService.showRewarded('daily_master_chest_2x');
     if (!ok) return;
     m.masterChestClaimed = true;
-    const total = DAILY_MASTER_CHEST_REWARD * 2;
+    const total = getMasterChestReward(week) * 2;
     storage.addCoins(total);
+    storage.markMissionDayCompleteIfAllDone(true);
     audio.playReward();
     updateGlobalCounters();
     renderMissions();

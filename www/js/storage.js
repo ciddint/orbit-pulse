@@ -13,6 +13,10 @@ function getYesterdayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function getMissionWeekForDays(days) {
+  return Math.min(10, Math.floor(Math.max(0, Number(days) || 0) / 7) + 1);
+}
+
 function defaultState() {
   return {
     lang: 'tr',
@@ -20,6 +24,7 @@ function defaultState() {
     highScore: 0,
     coins: 25,
     totalGames: 0,
+    missionDaysCompleted: 0,
     unlockedSkins: ['plasma'],
     equippedSkin: 'plasma',
     skinAdProgress: {}, // e.g. { eclipse: 1 }
@@ -42,8 +47,9 @@ function defaultState() {
       bestRunScore: 0,
       coinsCollected: 0,
       feversTriggered: 0,
-      tierClaims: {},
+      week: 1,
       claimed: [],
+      dayCounted: false,
       masterChestClaimed: false
     },
     adTelemetry: {
@@ -70,27 +76,26 @@ class StorageService {
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
+      const missionDaysCompleted = Math.max(0, Number(parsed.missionDaysCompleted || 0));
       const mergedMissions = { ...base.missions, ...(parsed.missions || {}) };
       if (typeof mergedMissions.feversTriggered !== 'number') mergedMissions.feversTriggered = 0;
       if (typeof mergedMissions.masterChestClaimed !== 'boolean') mergedMissions.masterChestClaimed = false;
-      if (!Array.isArray(mergedMissions.claimed)) mergedMissions.claimed = [];
-      if (!mergedMissions.tierClaims || typeof mergedMissions.tierClaims !== 'object') {
-        mergedMissions.tierClaims = {};
-        const legacyMap = {
-          play_25: 'play',
-          perfect_50: 'perfect',
-          score_60: 'score',
-          coins_300: 'coins',
-          fever_8: 'fever'
-        };
-        mergedMissions.claimed.forEach((cid) => {
-          const mapped = legacyMap[cid];
-          if (mapped) mergedMissions.tierClaims[mapped] = 3;
-        });
-      }
+      if (typeof mergedMissions.dayCounted !== 'boolean') mergedMissions.dayCounted = false;
+      const validIds = new Set(['play', 'perfect', 'score', 'coins', 'fever']);
+      mergedMissions.claimed = Array.isArray(mergedMissions.claimed)
+        ? mergedMissions.claimed.filter((id) => validIds.has(id))
+        : [];
+      delete mergedMissions.tierClaims;
+      const rawWeek = Number(mergedMissions.week);
+      mergedMissions.week =
+        Number.isFinite(rawWeek) && rawWeek >= 1 && rawWeek <= 10
+          ? Math.floor(rawWeek)
+          : getMissionWeekForDays(missionDaysCompleted);
+
       return {
         ...base,
         ...parsed,
+        missionDaysCompleted,
         upgrades: { ...base.upgrades, ...(parsed.upgrades || {}) },
         missions: mergedMissions,
         dailyStreak: { ...base.dailyStreak, ...(parsed.dailyStreak || {}) },
@@ -114,18 +119,31 @@ class StorageService {
     const today = getTodayKey();
     if (this.data.missionDay !== today) {
       this.data.missionDay = today;
+      const nextWeek = getMissionWeekForDays(this.data.missionDaysCompleted);
       this.data.missions = {
         gamesPlayed: 0,
         perfects: 0,
         bestRunScore: 0,
         coinsCollected: 0,
         feversTriggered: 0,
-        tierClaims: {},
+        week: nextWeek,
         claimed: [],
+        dayCounted: false,
         masterChestClaimed: false
       };
       this.save();
     }
+  }
+
+  markMissionDayCompleteIfAllDone(allDone) {
+    this.ensureDailyMissions();
+    if (!allDone || this.data.missions.dayCounted) return 0;
+    const prevWeek = this.data.missions.week || 1;
+    this.data.missions.dayCounted = true;
+    this.data.missionDaysCompleted = (this.data.missionDaysCompleted || 0) + 1;
+    this.save();
+    const nextWeek = getMissionWeekForDays(this.data.missionDaysCompleted);
+    return nextWeek > prevWeek ? nextWeek : 0;
   }
 
   addCoins(amount) {

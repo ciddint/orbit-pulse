@@ -152,59 +152,62 @@ export const DAILY_MISSIONS = [
   {
     id: 'play',
     type: 'gamesPlayed',
-    legacyId: 'play_25',
-    tiers: [
-      { target: 5, reward: 30 },
-      { target: 15, reward: 60 },
-      { target: 30, reward: 110 }
-    ],
+    baseTarget: 35,
+    weekTargetStep: 10,
+    baseReward: 80,
+    weekRewardStep: 20,
     title: { tr: '{t} oyun oyna', en: 'Play {t} games' }
   },
   {
     id: 'perfect',
     type: 'perfects',
-    legacyId: 'perfect_50',
-    tiers: [
-      { target: 10, reward: 40 },
-      { target: 25, reward: 80 },
-      { target: 50, reward: 140 }
-    ],
-    title: { tr: '{t} PERFECT atış yap', en: 'Land {t} PERFECT shots' }
+    baseTarget: 80,
+    weekTargetStep: 25,
+    baseReward: 120,
+    weekRewardStep: 30,
+    title: { tr: 'Toplam {t} PERFECT atış yap', en: 'Land {t} PERFECT shots' }
   },
   {
     id: 'score',
     type: 'bestRunScore',
-    legacyId: 'score_60',
-    tiers: [
-      { target: 15, reward: 50 },
-      { target: 35, reward: 100 },
-      { target: 60, reward: 180 }
-    ],
+    baseTarget: 85,
+    weekTargetStep: 20,
+    baseReward: 180,
+    weekRewardStep: 40,
     title: { tr: 'Tek oyunda {t} skora ulaş', en: 'Reach score {t} in one run' }
   },
   {
     id: 'coins',
     type: 'coinsCollected',
-    legacyId: 'coins_300',
-    tiers: [
-      { target: 60, reward: 40 },
-      { target: 150, reward: 90 },
-      { target: 300, reward: 150 }
-    ],
-    title: { tr: '{t} enerji kristali topla', en: 'Collect {t} energy gems' }
+    baseTarget: 450,
+    weekTargetStep: 150,
+    baseReward: 140,
+    weekRewardStep: 35,
+    title: { tr: 'Toplam {t} enerji kristali topla', en: 'Collect {t} energy gems' }
   },
   {
     id: 'fever',
     type: 'feversTriggered',
-    legacyId: 'fever_8',
-    tiers: [
-      { target: 2, reward: 50 },
-      { target: 5, reward: 100 },
-      { target: 8, reward: 200 }
-    ],
+    baseTarget: 12,
+    weekTargetStep: 4,
+    baseReward: 200,
+    weekRewardStep: 45,
     title: { tr: '{t} kez FEVER MODU aç', en: 'Trigger FEVER MODE {t} times' }
   }
 ];
+
+export function getMissionSpec(mission, week = 1) {
+  const w = Math.max(0, Math.min(9, Math.floor(week) - 1));
+  return {
+    target: mission.baseTarget + w * mission.weekTargetStep,
+    reward: mission.baseReward + w * mission.weekRewardStep
+  };
+}
+
+export function getMasterChestReward(week = 1) {
+  const w = Math.max(0, Math.min(9, Math.floor(week) - 1));
+  return DAILY_MASTER_CHEST_REWARD + w * 75;
+}
 
 export const UPGRADES = [
   {
@@ -320,9 +323,13 @@ export const I18N = {
     shieldPicked: 'KALKAN KAZANILDI!',
     privacyLink: 'Gizlilik Politikası',
     masterChestTitle: 'GÜNLÜK MASTER SANDIK',
-    masterChestDesc: '5 görevde en az Bronz kademeyi aç ve ödülü kap!',
+    masterChestDesc: 'Tüm 5 günlük görevi tamamla ve büyük ödülü aç!',
     masterChestClaim: 'SANDIĞI AÇ',
     masterChest2x: '2x SANDIK AÇ',
+    missionWeekBadge: 'HAFTA {w} • {d}/7 GÜN',
+    missionWeekMaxBadge: 'HAFTA {w} • MAKS ZORLUK',
+    missionWeekHint: '7 gün tüm görevleri tamamla → Hafta {next} daha zor görevler & yüksek ödüller açılır!',
+    missionWeekNextUnlocked: '🔥 Hafta {w} açıldı! Yarın yeni zorluk başlıyor!',
     milestoneHit: 'HEDEF AŞILDI!',
     activePerkPrefix: 'AKTİF GÜÇ',
     feverBanner: '🔥 FEVER 2x SKOR & KRİSTAL',
@@ -422,9 +429,13 @@ export const I18N = {
     shieldPicked: 'SHIELD PICKED!',
     privacyLink: 'Privacy Policy',
     masterChestTitle: 'DAILY MASTER CHEST',
-    masterChestDesc: 'Clear at least Bronze tier on all 5 missions to unlock!',
+    masterChestDesc: 'Complete all 5 daily missions to unlock the mega reward!',
     masterChestClaim: 'OPEN CHEST',
     masterChest2x: 'OPEN 2x CHEST',
+    missionWeekBadge: 'WEEK {w} • DAY {d}/7',
+    missionWeekMaxBadge: 'WEEK {w} • MAX TIER',
+    missionWeekHint: 'Clear all 5 missions on 7 days → Unlock Week {next} harder targets & bigger rewards!',
+    missionWeekNextUnlocked: '🔥 Week {w} unlocked! Higher targets start tomorrow!',
     milestoneHit: 'MILESTONE!',
     activePerkPrefix: 'ACTIVE BOOST',
     feverBanner: '🔥 FEVER 2x SCORE & GEMS',

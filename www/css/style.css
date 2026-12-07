@@ -1014,6 +1014,34 @@ button:active {
 .tier-badge.t3 { background: rgba(255, 209, 102, 0.25); color: #ffd166; }
 .tier-badge.tmax { background: rgba(56, 249, 215, 0.22); color: var(--cyan); }
 
+.mission-week-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(56, 249, 215, 0.08);
+  border: 1px solid rgba(56, 249, 215, 0.25);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.mission-week-pill {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(56, 249, 215, 0.2);
+  color: var(--cyan);
+}
+
+.mission-week-hint {
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .league-summary {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
