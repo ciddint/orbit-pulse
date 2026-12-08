@@ -18,9 +18,9 @@ export const ADMOB_CONFIG = {
     minGamesBetweenInterstitial: 3,
     minSecondsBetweenInterstitial: 45,
     minTotalGamesBeforeInterstitial: 5,
-    minScoreForInterstitial: 5,
+    minScoreForInterstitial: 100,
     skipInterstitialIfRewardedUsed: true,
-    minScoreForRevive: 3
+    minScoreForRevive: 50
   },
   // Realistic benchmark eCPMs (USD per 1,000 impressions) for creator revenue simulation
   ecpmPresets: {
@@ -52,7 +52,7 @@ export const SKINS = [
   {
     id: 'solar',
     name: { tr: 'Güneş Altını', en: 'Solar Gold' },
-    unlockScore: 15,
+    unlockScore: 250,
     color: '#ffd166',
     core: '#fff9e6',
     glow: 'rgba(255, 209, 102, 0.8)',
@@ -61,7 +61,7 @@ export const SKINS = [
   {
     id: 'sakura',
     name: { tr: 'Sakura Nabız', en: 'Sakura Pulse' },
-    unlockScore: 30,
+    unlockScore: 600,
     color: '#ff66b2',
     core: '#ffe6f2',
     glow: 'rgba(255, 102, 178, 0.8)',
@@ -70,7 +70,7 @@ export const SKINS = [
   {
     id: 'emerald',
     name: { tr: 'Zümrüt Nova', en: 'Emerald Nova' },
-    unlockScore: 50,
+    unlockScore: 1200,
     color: '#06d6a0',
     core: '#e6fff7',
     glow: 'rgba(6, 214, 160, 0.8)',
@@ -79,7 +79,7 @@ export const SKINS = [
   {
     id: 'crimson',
     name: { tr: 'Kızıl Kuyruklu', en: 'Crimson Comet' },
-    unlockScore: 80,
+    unlockScore: 2500,
     color: '#ff4d6d',
     core: '#ffe5ec',
     glow: 'rgba(255, 77, 109, 0.85)',
@@ -88,7 +88,7 @@ export const SKINS = [
   {
     id: 'violet',
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
-    unlockScore: 120,
+    unlockScore: 5000,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -97,7 +97,7 @@ export const SKINS = [
   {
     id: 'prism',
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
-    unlockScore: 160,
+    unlockScore: 10000,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -118,29 +118,29 @@ export const SKINS = [
 
 export const LEAGUES = [
   { id: 'bronze', minScore: 0, icon: '🥉', color: '#cd7f32', name: { tr: 'Bronz Yörünge', en: 'Bronze Orbit' } },
-  { id: 'silver', minScore: 15, icon: '🥈', color: '#cbd5e1', name: { tr: 'Gümüş Nabız', en: 'Silver Pulse' } },
-  { id: 'gold', minScore: 35, icon: '🥇', color: '#ffd166', name: { tr: 'Altın Yıldız', en: 'Gold Star' } },
-  { id: 'emerald', minScore: 60, icon: '💠', color: '#06d6a0', name: { tr: 'Zümrüt Nebula', en: 'Emerald Nebula' } },
-  { id: 'nova', minScore: 100, icon: '🌟', color: '#c77dff', name: { tr: 'Nova Ustası', en: 'Nova Master' } },
-  { id: 'legend', minScore: 150, icon: '👑', color: '#ff4d6d', name: { tr: 'Kozmik Efsane', en: 'Cosmic Legend' } }
+  { id: 'silver', minScore: 300, icon: '🥈', color: '#cbd5e1', name: { tr: 'Gümüş Nabız', en: 'Silver Pulse' } },
+  { id: 'gold', minScore: 800, icon: '🥇', color: '#ffd166', name: { tr: 'Altın Yıldız', en: 'Gold Star' } },
+  { id: 'emerald', minScore: 1800, icon: '💠', color: '#06d6a0', name: { tr: 'Zümrüt Nebula', en: 'Emerald Nebula' } },
+  { id: 'nova', minScore: 4000, icon: '🌟', color: '#c77dff', name: { tr: 'Nova Ustası', en: 'Nova Master' } },
+  { id: 'legend', minScore: 8000, icon: '👑', color: '#ff4d6d', name: { tr: 'Kozmik Efsane', en: 'Cosmic Legend' } }
 ];
 
 export const LEAGUE_RIVALS = [
-  { name: 'AstroKaan', score: 220 },
-  { name: 'Nebula_X', score: 175 },
-  { name: 'VortexTR', score: 145 },
-  { name: 'StarPulse', score: 118 },
-  { name: 'NovaEce', score: 96 },
-  { name: 'LunaDrift', score: 78 },
-  { name: 'Krypton99', score: 62 },
-  { name: 'HyperMert', score: 49 },
-  { name: 'OrionAce', score: 38 },
-  { name: 'CosmoDeniz', score: 29 },
-  { name: 'SolarAlp', score: 22 },
-  { name: 'OrbitBot', score: 16 },
-  { name: 'PixelYigit', score: 11 },
-  { name: 'SparkZey', score: 7 },
-  { name: 'Rookie7', score: 5 }
+  { name: 'AstroKaan', score: 12500 },
+  { name: 'Nebula_X', score: 9400 },
+  { name: 'VortexTR', score: 7200 },
+  { name: 'StarPulse', score: 5400 },
+  { name: 'NovaEce', score: 4100 },
+  { name: 'LunaDrift', score: 3100 },
+  { name: 'Krypton99', score: 2200 },
+  { name: 'HyperMert', score: 1550 },
+  { name: 'OrionAce', score: 1100 },
+  { name: 'CosmoDeniz', score: 780 },
+  { name: 'SolarAlp', score: 520 },
+  { name: 'OrbitBot', score: 350 },
+  { name: 'PixelYigit', score: 220 },
+  { name: 'SparkZey', score: 150 },
+  { name: 'Rookie7', score: 90 }
 ];
 
 export const I18N = {
@@ -187,6 +187,14 @@ export const I18N = {
     bannerLabel: 'AdMob Banner Alanı (320×50) — Güvenli Alt Şerit',
     fever: 'FEVER MODU!',
     perfect: 'MÜKEMMEL!',
+    bullseye: '🎯 TAM MERKEZ!',
+    hypeGreat: 'SÜPER!',
+    hypeUnstoppable: '⚡ DURDURULAMAZ!',
+    hypeGodlike: '🌌 EFSANEVİ!',
+    hyperVacuum: '🧲 HİPER VAKUM!',
+    instantFever: '🔥 ANINDA FEVER!',
+    shockwaveBlast: '💥 ŞOK DALGASI!',
+    blockerShatter: '💥 PARÇALANDI!',
     shieldSaved: 'KALKAN KURTARDI!',
     shieldPicked: 'KALKAN KAZANILDI!',
     privacyLink: 'Gizlilik Politikası',
@@ -256,6 +264,14 @@ export const I18N = {
     bannerLabel: 'AdMob Banner Slot (320×50) — Policy-Safe Zone',
     fever: 'FEVER MODE!',
     perfect: 'PERFECT!',
+    bullseye: '🎯 BULLSEYE!',
+    hypeGreat: 'GREAT!',
+    hypeUnstoppable: '⚡ UNSTOPPABLE!',
+    hypeGodlike: '🌌 GODLIKE!',
+    hyperVacuum: '🧲 HYPER VACUUM!',
+    instantFever: '🔥 INSTANT FEVER!',
+    shockwaveBlast: '💥 SHOCKWAVE!',
+    blockerShatter: '💥 SHATTERED!',
     shieldSaved: 'SHIELD SAVED!',
     shieldPicked: 'SHIELD PICKED!',
     privacyLink: 'Privacy Policy',

@@ -4,7 +4,7 @@ import { SKINS, STAGE_PALETTES, I18N } from './config.js';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
-const LAUNCH_SPEED = 940;
+const LAUNCH_SPEED = 1100;
 
 function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
@@ -47,11 +47,13 @@ export class OrbitGame {
 
     // Run stats
     this.score = 0;
+    this.ringsCaptured = 0;
     this.perfectsInRun = 0;
     this.feversInRun = 0;
     this.combo = 0;
     this.feverCharge = 0; // 0..3
     this.feverTimer = 0;
+    this.magnetTimer = 0;
     this.shieldCharges = 0;
     this.nextMilestoneIdx = 0;
     this.reviveUsed = false;
@@ -62,6 +64,8 @@ export class OrbitGame {
     this.challengeTarget = 0;
     this.challengeBeatenInRun = false;
     this.nearMissPending = false;
+    this.sparkStreakInFlight = 0;
+    this.feverRainTimer = 0;
     this.warpStepsLeft = 0;
     this.warpStepTimer = 0;
 
@@ -69,6 +73,7 @@ export class OrbitGame {
     this.rings = [];
     this.currentRing = null;
     this.targetRing = null;
+    this.sparks = [];
     this.powerups = [];
     this.particles = [];
     this.shockwaves = [];
@@ -132,6 +137,13 @@ export class OrbitGame {
     return 7.0;
   }
 
+  getScoreMultiplier() {
+    if (this.combo >= 8) return 4;
+    if (this.combo >= 5) return 3;
+    if (this.feverTimer > 0 || this.combo >= 3) return 2;
+    return 1;
+  }
+
   initStars() {
     this.stars = [];
     for (let i = 0; i < 65; i++) {
@@ -168,18 +180,20 @@ export class OrbitGame {
   }
 
   getPalette() {
-    const idx = Math.floor(this.score / 10) % STAGE_PALETTES.length;
+    const idx = Math.floor(this.ringsCaptured / 8) % STAGE_PALETTES.length;
     return STAGE_PALETTES[idx];
   }
 
   setupDemoWorld() {
     this.rings = [];
+    this.sparks = [];
     this.powerups = [];
     this.particles = [];
     this.shockwaves = [];
     this.popups = [];
     this.trail = [];
     this.score = 0;
+    this.ringsCaptured = 0;
 
     const r0 = this.createRing(WORLD_WIDTH / 2, 0, 0, true);
     const r1 = this.createNextRingFrom(r0, 1);
@@ -187,6 +201,7 @@ export class OrbitGame {
     this.rings.push(r0, r1, r2);
     this.currentRing = r0;
     this.targetRing = r1;
+    this.spawnSparksBetween(r0, r1, 1);
 
     this.orb.angle = -Math.PI / 2;
     this.orb.orbitDir = 1;
@@ -198,21 +213,25 @@ export class OrbitGame {
 
   startNewRun({ startShield = false, bestScore = 0, challengeScore = 0 } = {}) {
     this.score = 0;
+    this.ringsCaptured = 0;
     this.perfectsInRun = 0;
     this.feversInRun = 0;
     this.combo = 0;
     this.feverCharge = 0;
     this.feverTimer = 0;
+    this.magnetTimer = 0;
     this.shieldCharges = startShield ? 1 : 0;
     this.nextMilestoneIdx = 0;
     this.reviveUsed = false;
     this.rewardedUsedInRun = false;
     this.postReviveGraceRings = 0;
-    this.bestScoreToBeat = bestScore >= 5 ? bestScore : 0;
+    this.bestScoreToBeat = bestScore >= 50 ? bestScore : 0;
     this.bestBeatenInRun = false;
     this.challengeTarget = challengeScore > 0 ? challengeScore : 0;
     this.challengeBeatenInRun = false;
     this.nearMissPending = false;
+    this.sparkStreakInFlight = 0;
+    this.feverRainTimer = 0;
     this.warpStepsLeft = 0;
     this.warpStepTimer = 0;
     this.shake = 0;
@@ -221,6 +240,7 @@ export class OrbitGame {
     this.particles = [];
     this.shockwaves = [];
     this.popups = [];
+    this.sparks = [];
     this.powerups = [];
     this.rings = [];
 
@@ -231,8 +251,9 @@ export class OrbitGame {
     this.rings.push(r0, r1, r2, r3);
     this.currentRing = r0;
     this.targetRing = r1;
-    this.spawnPowerupsBetween(r0, r1, 1);
-    this.spawnPowerupsBetween(r1, r2, 2);
+    this.spawnSparksBetween(r0, r1, 1);
+    this.spawnSparksBetween(r1, r2, 2);
+    this.spawnSparksBetween(r2, r3, 3);
 
     this.orb.angle = Math.PI * 0.35; // Start slightly off-angle so player sees rotation immediately
     this.orb.orbitDir = 1;
@@ -417,19 +438,87 @@ export class OrbitGame {
     return this.createRing(targetX, prevRing.y - gapY, index, false);
   }
 
-  spawnPowerupsBetween(r1, r2, index) {
-    // Occasionally spawn a rare Shield pickup when player has no shield
-    if (index >= 6 && index % 9 === 0 && this.shieldCharges === 0 && Math.random() < 0.55) {
-      const px = clamp((r1.baseX + r2.baseX) / 2 + (Math.random() * 54 - 27), 56, WORLD_WIDTH - 56);
+  spawnSparksBetween(r1, r2, index) {
+    // Rich trail of glowing Pulse Sparks (Score + Fever fuel) between every pair of rings
+    const isHot = this.feverTimer > 0 || this.magnetTimer > 0 || r2.isBonus || r2.kind === 'warp';
+    const count = isHot ? 5 + (Math.random() < 0.5 ? 2 : 0) : 3 + (Math.random() < 0.45 ? 2 : 0);
+    const curveAmp = (Math.random() < 0.5 ? 1 : -1) * (10 + Math.random() * 18);
+    for (let i = 0; i < count; i++) {
+      const t = 0.22 + (i / Math.max(1, count - 1)) * 0.56;
+      const arch = Math.sin(t * Math.PI) * curveAmp;
+      const sx = clamp(lerp(r1.baseX, r2.baseX, t) + arch, 36, WORLD_WIDTH - 36);
+      const sy = lerp(r1.y, r2.y, t);
+      this.sparks.push({
+        x: sx,
+        y: sy,
+        vx: 0,
+        vy: 0,
+        r: isHot ? 6.5 : 5.5,
+        gold: isHot || r2.isBonus,
+        burst: false,
+        age: 0,
+        collected: false,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Exciting in-run Action Capsules (Hyper-Vacuum, Instant Overdrive, EMP Shockwave, Shield)
+    if (index >= 3 && index % 4 === 0 && Math.random() < 0.74) {
+      const pool = ['magnet', 'overdrive', 'shock'];
+      if (this.shieldCharges === 0) pool.push('shield', 'shield');
+      const kind = pool[Math.floor(Math.random() * pool.length)];
+      const px = clamp((r1.baseX + r2.baseX) / 2 + (Math.random() * 44 - 22), 54, WORLD_WIDTH - 54);
       const py = (r1.y + r2.y) / 2;
       this.powerups.push({
         x: px,
         y: py,
-        r: 13,
-        kind: 'shield',
+        r: 14,
+        kind,
         collected: false,
         phase: Math.random() * Math.PI * 2
       });
+    }
+  }
+
+  spawnSparkBurstRing(x, y, count = 7) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.35;
+      const spd = 175 + Math.random() * 95;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 6.5,
+        gold: true,
+        burst: true,
+        age: 0,
+        collected: false,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  activateFever(x, y) {
+    const threshold = this.getFeverThreshold();
+    this.feverTimer = this.getFeverDuration();
+    this.feverCharge = threshold;
+    this.feversInRun += 1;
+    this.hitStopTimer = 0.095;
+    this.shake = 16;
+    this.flashColor = '#ffea00';
+    this.flashAlpha = 0.42;
+    this.audio.playFever();
+    this.vibrate([24, 28, 36, 28, 44]);
+    this.spawnShockwave(x, y, '#ffea00', 170);
+    this.spawnShockwave(x, y, '#ff3cac', 120);
+    this.spawnBurst(x, y, '#ffea00', 18, 290);
+    this.spawnBurst(x, y, '#ff3cac', 14, 250);
+    this.spawnBurst(x, y, '#38f9d7', 10, 220);
+    this.addPopup(x, y - 74, '🔥 FEVER 2x!', '#ffea00', 1.38);
+    // Burst golden sparks around the next target so Fever immediately vacuums a storm!
+    if (this.targetRing) {
+      this.spawnSparkBurstRing(this.targetRing.x, this.targetRing.y, 6);
     }
   }
 
@@ -451,6 +540,7 @@ export class OrbitGame {
     this.orb.vx = Math.cos(angle) * LAUNCH_SPEED;
     this.orb.vy = Math.sin(angle) * LAUNCH_SPEED;
     this.nearMissPending = false;
+    this.sparkStreakInFlight = 0;
     this.state = 'FLYING';
     this.trail = [];
 
@@ -504,18 +594,21 @@ export class OrbitGame {
     this.trail.push({ x: nextRing.x, y: nextRing.y, life: 0.25 });
     if (this.trail.length > 18) this.trail.shift();
 
-    this.score += 1;
-    this.spawnBurst(nextRing.x, nextRing.y, '#38f9d7', 8, 170);
+    this.ringsCaptured += 1;
+    this.score += 30 * this.getScoreMultiplier();
+    this.spawnBurst(nextRing.x, nextRing.y, '#38f9d7', 12, 190);
+    this.spawnSparkBurstRing(nextRing.x, nextRing.y, 3);
 
     while (this.rings[this.rings.length - 1].index < this.currentRing.index + 3) {
       const prev = this.rings[this.rings.length - 1];
       const next = this.createNextRingFrom(prev, prev.index + 1);
       this.rings.push(next);
-      this.spawnPowerupsBetween(prev, next, next.index);
+      this.spawnSparksBetween(prev, next, next.index);
     }
 
     this.targetRing = this.rings.find((r) => r.index === this.currentRing.index + 1) || this.rings[this.rings.length - 1];
     this.rings = this.rings.filter((r) => r.index >= this.currentRing.index - 1);
+    this.sparks = this.sparks.filter((sp) => !sp.collected && sp.y < this.currentRing.y + 280);
     this.powerups = this.powerups.filter((pu) => !pu.collected && pu.y < this.currentRing.y + 250);
     this.targetCameraY = this.currentRing.y - this.height * 0.75;
     this.audio.setPulseState({ score: this.score, combo: this.combo, fever: this.feverTimer > 0 });
@@ -574,7 +667,7 @@ export class OrbitGame {
       }
     }
 
-    // Fever countdown
+    // Fever & Hyper-Vacuum countdowns
     if (this.feverTimer > 0 && (this.state === 'ORBITING' || this.state === 'FLYING')) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       for (const sl of this.speedLines) {
@@ -602,6 +695,32 @@ export class OrbitGame {
         this.emitHud();
       }
     }
+    if (this.magnetTimer > 0 && (this.state === 'ORBITING' || this.state === 'FLYING')) {
+      this.magnetTimer = Math.max(0, this.magnetTimer - dt);
+      if (this.magnetTimer === 0) {
+        this.emitHud();
+      }
+    }
+
+    // Golden spark rain during Fever or Hyper-Vacuum
+    if ((this.feverTimer > 0 || this.magnetTimer > 0) && (this.state === 'ORBITING' || this.state === 'FLYING')) {
+      this.feverRainTimer += dt;
+      if (this.feverRainTimer >= 0.55 && this.targetRing && this.sparks.length < 36) {
+        this.feverRainTimer = 0;
+        this.sparks.push({
+          x: clamp(this.targetRing.x + (Math.random() * 140 - 70), 34, WORLD_WIDTH - 34),
+          y: this.targetRing.y + (Math.random() * 120 - 30),
+          vx: 0,
+          vy: 0,
+          r: 6,
+          gold: true,
+          burst: false,
+          age: 0,
+          collected: false,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
 
     if (this.state === 'MENU') {
       // Gentle idle animation in background
@@ -620,6 +739,7 @@ export class OrbitGame {
         this.warpStepTimer = 0.095;
         this.advanceWarpStep();
       }
+      this.updateSparkVacuum(dt);
     } else if (this.state === 'ORBITING') {
       const feverMult = this.feverTimer > 0 ? 0.92 : 1;
       const lockMult = this.currentRing.index < 2 && this.isAimLocked() ? 0.62 : 1;
@@ -627,6 +747,7 @@ export class OrbitGame {
         this.orb.angle + dt * this.currentRing.orbitSpeed * feverMult * lockMult * this.orb.orbitDir
       );
       this.positionOrbOnCurrentRing();
+      this.updateSparkVacuum(dt);
 
       // Unstable ring timer
       if (this.currentRing.maxLife > 0) {
@@ -640,7 +761,7 @@ export class OrbitGame {
     } else if (this.state === 'DYING') {
       this.deathTimer -= dt;
       if (this.deathTimer <= 0) {
-        if (!this.reviveUsed && this.score >= 3 && this.onRevivePrompt) {
+        if (!this.reviveUsed && this.ringsCaptured >= 3 && this.onRevivePrompt) {
           this.state = 'PAUSED_REVIVE';
           this.audio.stopPulse();
           this.onRevivePrompt({ score: this.score });
@@ -650,8 +771,8 @@ export class OrbitGame {
       }
     }
 
-    // Smooth camera follow
-    this.cameraY = lerp(this.cameraY, this.targetCameraY, 1 - Math.exp(-7.5 * dt));
+    // Snappy smooth camera follow
+    this.cameraY = lerp(this.cameraY, this.targetCameraY, 1 - Math.exp(-9.5 * dt));
 
     // Update particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -681,11 +802,71 @@ export class OrbitGame {
     }
   }
 
+  updateSparkVacuum(dt) {
+    const isFever = this.feverTimer > 0;
+    const isMagnet = this.magnetTimer > 0;
+    const isFlying = this.state === 'FLYING' || this.state === 'WARPING';
+    const pullRadius = isMagnet ? 245 : isFever ? 195 : isFlying ? 72 : 52;
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      if (sp.collected) {
+        this.sparks.splice(i, 1);
+        continue;
+      }
+      sp.age += dt;
+      if (sp.burst) {
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= 0.9;
+        sp.vy *= 0.9;
+      }
+
+      const dx = this.orb.x - sp.x;
+      const dy = this.orb.y - sp.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Burst sparks briefly fan out (0.14s) then eagerly zip into the orb!
+      const eagerBurst = sp.burst && sp.age > 0.14;
+      if (eagerBurst || dist < pullRadius) {
+        const pullStrength = eagerBurst ? 18 : isMagnet || isFever ? 16 : 12;
+        const factor = 1 - Math.exp(-pullStrength * dt);
+        sp.x = lerp(sp.x, this.orb.x, factor);
+        sp.y = lerp(sp.y, this.orb.y, factor);
+      }
+
+      if (dist < ORB_RADIUS + sp.r + 10) {
+        sp.collected = true;
+        this.sparks.splice(i, 1);
+        const mult = this.getScoreMultiplier();
+        const gain = (sp.gold ? 8 : 5) * mult;
+        this.score += gain;
+        this.sparkStreakInFlight = Math.min(12, this.sparkStreakInFlight + 1);
+        this.audio.playSpark(this.sparkStreakInFlight);
+        this.spawnBurst(sp.x, sp.y, sp.gold ? '#ffd166' : '#38f9d7', 7, 130);
+        this.addPopup(sp.x, sp.y - 10, `+${gain}`, sp.gold ? '#ffd166' : '#38f9d7', 0.82);
+
+        // Fuel FEVER bar with every collected spark!
+        if (this.feverTimer <= 0) {
+          const threshold = this.getFeverThreshold();
+          this.feverCharge = Math.min(threshold, this.feverCharge + 0.18);
+          if (this.feverCharge >= threshold) {
+            this.activateFever(this.orb.x, this.orb.y);
+          }
+        } else {
+          this.feverTimer = Math.min(this.getFeverDuration(), this.feverTimer + 0.08);
+        }
+        this.emitHud();
+      }
+    }
+  }
+
   updateFlying(dt) {
-    // Sub-step physics so fast orb never tunnels through rings, blockers, or gems
+    // Sub-step physics so fast orb never tunnels through rings, blockers, or sparks
     const steps = 4;
     const stepDt = dt / steps;
     const isFever = this.feverTimer > 0;
+    const maxTrail = isFever || this.combo >= 3 ? 38 : 26;
 
     for (let s = 0; s < steps; s++) {
       this.orb.x += this.orb.vx * stepDt;
@@ -693,8 +874,8 @@ export class OrbitGame {
 
       // Record trail
       if (s % 2 === 0) {
-        this.trail.push({ x: this.orb.x, y: this.orb.y, life: 0.24 });
-        if (this.trail.length > 26) this.trail.shift();
+        this.trail.push({ x: this.orb.x, y: this.orb.y, life: 0.28 });
+        if (this.trail.length > maxTrail) this.trail.shift();
       }
 
       // Gravity well attraction on gravity rings
@@ -704,23 +885,63 @@ export class OrbitGame {
         const gdy = ring.y - this.orb.y;
         const gdist = Math.hypot(gdx, gdy);
         if (gdist > 1 && gdist < ring.radius + 118) {
-          const pull = 520 * stepDt;
+          const pull = 560 * stepDt;
           this.orb.vx += (gdx / gdist) * pull;
           this.orb.vy += (gdy / gdist) * pull;
         }
       }
 
-      // Check floating shield pickups
+      this.updateSparkVacuum(stepDt);
+
+      // Check floating in-run action capsules
       for (const pu of this.powerups) {
         if (pu.collected) continue;
         const dist = Math.hypot(pu.x - this.orb.x, pu.y - this.orb.y);
-        if (dist < ORB_RADIUS + pu.r + 12) {
+        if (dist < ORB_RADIUS + pu.r + 14) {
           pu.collected = true;
-          this.audio.playReward();
           this.vibrate([14, 20, 18]);
-          this.shieldCharges = Math.min(3, this.shieldCharges + 1);
-          this.spawnBurst(pu.x, pu.y, '#38f9d7', 16, 180);
-          this.addPopup(pu.x, pu.y - 18, this.t('shieldPicked'), '#38f9d7');
+          if (pu.kind === 'shield') {
+            this.shieldCharges = Math.min(2, this.shieldCharges + 1);
+            this.audio.playReward();
+            this.spawnBurst(pu.x, pu.y, '#38f9d7', 18, 200);
+            this.addPopup(pu.x, pu.y - 18, this.t('shieldPicked'), '#38f9d7', 1.02);
+          } else if (pu.kind === 'magnet') {
+            this.magnetTimer = Math.max(this.magnetTimer, 8.0);
+            this.audio.playOverdrive();
+            this.spawnShockwave(pu.x, pu.y, '#c77dff', 120);
+            this.spawnBurst(pu.x, pu.y, '#c77dff', 22, 220);
+            this.addPopup(pu.x, pu.y - 20, this.t('hyperVacuum'), '#c77dff', 1.08);
+            if (this.targetRing) {
+              this.spawnSparkBurstRing(this.targetRing.x, this.targetRing.y, 6);
+            }
+          } else if (pu.kind === 'overdrive') {
+            this.audio.playOverdrive();
+            if (this.feverTimer > 0) {
+              this.feverTimer = Math.min(this.getFeverDuration() + 2, this.feverTimer + 3.0);
+              this.spawnShockwave(pu.x, pu.y, '#ffea00', 135);
+              this.addPopup(pu.x, pu.y - 22, '+3.0s 🔥', '#ffea00', 1.15);
+            } else {
+              this.activateFever(pu.x, pu.y);
+              this.addPopup(pu.x, pu.y - 22, this.t('instantFever'), '#ffea00', 1.12);
+            }
+          } else if (pu.kind === 'shock') {
+            this.audio.playOverdrive();
+            this.shake = 12;
+            this.flashColor = '#ff3cac';
+            this.flashAlpha = 0.28;
+            this.spawnShockwave(pu.x, pu.y, '#ff3cac', 260);
+            let smashed = 0;
+            for (const r of this.rings) {
+              if (r.index > this.currentRing.index && r.blockers.length > 0) {
+                smashed += r.blockers.length;
+                this.spawnBurst(r.x, r.y, '#ff4d6d', 24, 240);
+                r.blockers = [];
+              }
+            }
+            const bonus = (smashed > 0 ? smashed * 50 : 60) * this.getScoreMultiplier();
+            this.score += bonus;
+            this.addPopup(pu.x, pu.y - 22, `${this.t('shockwaveBlast')} +${bonus}`, '#ff3cac', 1.12);
+          }
           this.emitHud();
         }
       }
@@ -738,17 +959,19 @@ export class OrbitGame {
           const angDiff = angleDiff(hitAngle, b.angle);
           if (radDiff <= ORB_RADIUS + 5 && angDiff <= b.arc / 2 + 0.08) {
             if (isFever || this.shieldCharges > 0) {
-              // Smash blocker!
+              // Smash blocker into explosive shards!
               if (!isFever && this.shieldCharges > 0) {
                 this.shieldCharges -= 1;
               }
               tRing.blockers.splice(bi, 1);
-              const smashPts = 2;
+              const smashPts = 50 * this.getScoreMultiplier();
               this.score += smashPts;
-              this.shake = 10;
+              this.hitStopTimer = 0.045;
+              this.shake = 12;
               this.audio.playPerfect(this.combo + 2);
-              this.spawnBurst(this.orb.x, this.orb.y, '#ff4d6d', 20, 240);
-              this.addPopup(this.orb.x, this.orb.y - 24, `+${smashPts} 💥`, '#ffbe0b');
+              this.spawnBurst(this.orb.x, this.orb.y, '#ff4d6d', 22, 270);
+              this.spawnBurst(this.orb.x, this.orb.y, '#ffea00', 12, 220);
+              this.addPopup(this.orb.x, this.orb.y - 26, `${this.t('blockerShatter')} +${smashPts}`, '#ffbe0b', 1.06);
               this.emitHud();
             } else {
               this.triggerCrash('blocker');
@@ -808,6 +1031,8 @@ export class OrbitGame {
 
   captureRing(ring) {
     const isFever = this.feverTimer > 0;
+    this.ringsCaptured += 1;
+
     // Measure shot accuracy: perpendicular distance from ring center to flight line
     const speed = Math.hypot(this.orb.vx, this.orb.vy) || 1;
     const ux = this.orb.vx / speed;
@@ -815,37 +1040,22 @@ export class OrbitGame {
     const rx = ring.x - this.orb.x;
     const ry = ring.y - this.orb.y;
     const perpDist = Math.abs(rx * uy - ry * ux);
-    const isPerfect = perpDist <= ring.radius * 0.48;
+    const isBullseye = perpDist <= ring.radius * 0.24;
+    const isPerfect = perpDist <= ring.radius * 0.5;
 
     const isDoubleSkip = ring.index - this.currentRing.index > 1;
-    const skippedBonus = isDoubleSkip ? 4 : 0;
+    let basePoints = isBullseye ? 40 : isPerfect ? 25 : 10;
+    if (isDoubleSkip) basePoints += 80;
 
-    let points = 1 + skippedBonus;
     if (isPerfect) {
       this.combo += 1;
       this.perfectsInRun += 1;
-      points += 1;
-      if (isFever) points *= 2; // True 2x score multiplier during FEVER!
 
       if (!isFever) {
         const threshold = this.getFeverThreshold();
-        this.feverCharge += 1;
+        this.feverCharge = Math.min(threshold, this.feverCharge + 1);
         if (this.feverCharge >= threshold) {
-          this.feverTimer = this.getFeverDuration();
-          this.feverCharge = threshold;
-          this.feversInRun += 1;
-          this.hitStopTimer = 0.095;
-          this.shake = 16;
-          this.flashColor = '#ffea00';
-          this.flashAlpha = 0.42;
-          this.audio.playFever();
-          this.vibrate([24, 28, 36, 28, 44]);
-          this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 140);
-          this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 95);
-          this.spawnBurst(ring.x, ring.y, '#ffea00', 18, 290);
-          this.spawnBurst(ring.x, ring.y, '#ff3cac', 14, 250);
-          this.spawnBurst(ring.x, ring.y, '#38f9d7', 10, 220);
-          this.addPopup(ring.x, ring.y - 74, '🔥 FEVER 2x!', '#ffea00', 1.38);
+          this.activateFever(ring.x, ring.y);
         }
       } else {
         // Landing a PERFECT while in Fever extends Fever duration!
@@ -854,60 +1064,100 @@ export class OrbitGame {
         this.addPopup(ring.x, ring.y - 72, '+1.2s 🔥', '#ff3cac', 1.05);
       }
 
-      this.shake = Math.max(this.shake, 7);
-      this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 78);
-      this.spawnBurst(this.orb.x, this.orb.y, '#ffea00', 22, 220);
-      const comboLabel = this.combo > 1 ? `${this.t('perfect')} x${this.combo}` : this.t('perfect');
-      this.addPopup(ring.x, ring.y - 42, comboLabel, '#ffea00', 1.1);
-      this.audio.playPerfect(this.combo);
-      this.vibrate([14, 20, 20]);
-    } else {
-      if (isFever) {
-        points *= 2;
+      const mult = this.getScoreMultiplier();
+      const hitPts = basePoints * mult;
+
+      if (isBullseye) {
+        this.hitStopTimer = Math.max(this.hitStopTimer, 0.065);
+        this.shake = Math.max(this.shake, 11);
+        this.flashColor = '#ffd166';
+        this.flashAlpha = Math.max(this.flashAlpha, 0.22);
+        this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 110);
+        this.spawnShockwave(ring.x, ring.y, '#ffffff', ring.radius + 62);
+        this.spawnBurst(ring.x, ring.y, '#ffd166', 26, 260);
+        this.spawnSparkBurstRing(ring.x, ring.y, 7);
+        this.addPopup(ring.x, ring.y - 46, `${this.t('bullseye')} +${hitPts}`, '#ffd166', 1.18);
+        this.audio.playBullseye(this.combo);
+        this.vibrate([18, 22, 28]);
       } else {
-        this.combo = 0;
-        this.feverCharge = Math.max(0, this.feverCharge - 1);
+        this.shake = Math.max(this.shake, 7);
+        this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 78);
+        this.spawnBurst(this.orb.x, this.orb.y, '#ffea00', 22, 220);
+        const comboLabel =
+          this.combo > 1 ? `${this.t('perfect')} x${this.combo} +${hitPts}` : `${this.t('perfect')} +${hitPts}`;
+        this.addPopup(ring.x, ring.y - 42, comboLabel, '#ffea00', 1.1);
+        this.audio.playPerfect(this.combo);
+        this.vibrate([14, 20, 20]);
       }
+
+      // Escalating Hype Callouts
+      if (this.combo === 2) {
+        this.addPopup(ring.x, ring.y - 74, `${this.t('hypeGreat')} x2`, '#38f9d7', 1.08);
+      } else if (this.combo === 5) {
+        this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 145);
+        this.addPopup(ring.x, ring.y - 84, `${this.t('hypeUnstoppable')} 3x`, '#ff3cac', 1.24);
+      } else if (this.combo === 8) {
+        this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 170);
+        this.spawnShockwave(ring.x, ring.y, '#38f9d7', ring.radius + 125);
+        this.spawnBurst(ring.x, ring.y, '#38f9d7', 24, 290);
+        this.addPopup(ring.x, ring.y - 90, `${this.t('hypeGodlike')} 4x`, '#ffea00', 1.32);
+      }
+
+      basePoints = hitPts;
+    } else {
+      if (!isFever) {
+        this.combo = 0;
+        this.feverCharge = Math.max(0, this.feverCharge - 0.6);
+      }
+      const hitPts = basePoints * this.getScoreMultiplier();
       this.shake = 3.5;
       this.spawnShockwave(ring.x, ring.y, this.getPalette().accent, ring.radius + 54);
       this.spawnBurst(this.orb.x, this.orb.y, this.getOrbColor(), 14, 160);
-      this.addPopup(ring.x, ring.y - 36, `+${points}`, isFever ? '#ffea00' : '#ffffff', isFever ? 1.1 : 0.95);
+      this.addPopup(ring.x, ring.y - 36, `+${hitPts}`, isFever ? '#ffea00' : '#ffffff', isFever ? 1.1 : 0.95);
       this.audio.playCapture();
       this.vibrate(12);
+      basePoints = hitPts;
     }
 
+    const mult = this.getScoreMultiplier();
+    let points = basePoints;
+
     if (ring.isBonus) {
-      const bonusPts = isFever ? 6 : 3;
+      const bonusPts = 50 * mult;
       points += bonusPts;
-      this.addPopup(ring.x, ring.y + 42, `+${bonusPts} ★`, '#ffd166', 1.0);
+      this.spawnSparkBurstRing(ring.x, ring.y, 5);
+      this.addPopup(ring.x, ring.y + 42, `+${bonusPts} ★`, '#ffd166', 1.02);
     }
 
     if (isDoubleSkip) {
-      this.hitStopTimer = Math.max(this.hitStopTimer, 0.055);
-      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 95);
-      this.addPopup(ring.x, ring.y - 62, `${this.t('doubleSkip')} +${isFever ? 8 : 4}`, '#ffd166', 1.12);
+      this.hitStopTimer = Math.max(this.hitStopTimer, 0.065);
+      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 100);
+      this.addPopup(ring.x, ring.y - 66, `${this.t('doubleSkip')} +${80 * mult}`, '#ffd166', 1.15);
     }
 
     if (this.nearMissPending) {
       this.nearMissPending = false;
-      points += 2;
+      const grazePts = 40 * mult;
+      points += grazePts;
       this.audio.playGraze();
-      this.spawnBurst(this.orb.x, this.orb.y, '#38f9d7', 14, 180);
-      this.addPopup(this.orb.x, this.orb.y - 26, `${this.t('nearMiss')} +2`, '#38f9d7', 0.98);
+      this.spawnBurst(this.orb.x, this.orb.y, '#38f9d7', 16, 190);
+      this.addPopup(this.orb.x, this.orb.y - 26, `${this.t('nearMiss')} +${grazePts}`, '#38f9d7', 1.0);
     }
 
     if (ring.kind === 'boss') {
       ring.blockers = [];
-      points += 10;
-      this.hitStopTimer = 0.08;
-      this.shake = 14;
+      const bossPts = 250 * mult;
+      points += bossPts;
+      this.hitStopTimer = 0.09;
+      this.shake = 15;
       this.flashColor = '#ffd166';
-      this.flashAlpha = 0.35;
-      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 135);
-      this.spawnBurst(ring.x, ring.y, '#ffd166', 24, 270);
-      this.spawnBurst(ring.x, ring.y, '#ff4d6d', 16, 230);
+      this.flashAlpha = 0.36;
+      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 145);
+      this.spawnBurst(ring.x, ring.y, '#ffd166', 28, 280);
+      this.spawnBurst(ring.x, ring.y, '#ff4d6d', 18, 240);
+      this.spawnSparkBurstRing(ring.x, ring.y, 10);
       this.audio.playBossSmash();
-      this.addPopup(ring.x, ring.y - 72, `${this.t('bossShattered')} +10`, '#ffd166', 1.15);
+      this.addPopup(ring.x, ring.y - 76, `${this.t('bossShattered')} +${bossPts}`, '#ffd166', 1.18);
     }
 
     this.score += points;
@@ -917,19 +1167,19 @@ export class OrbitGame {
     // Best score & challenge milestones celebration
     if (this.bestScoreToBeat > 0 && !this.bestBeatenInRun && this.score > this.bestScoreToBeat) {
       this.bestBeatenInRun = true;
-      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 115);
-      this.addPopup(ring.x, ring.y - 92, `👑 ${this.t('newBest')}`, '#ffd166', 1.18);
+      this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 125);
+      this.addPopup(ring.x, ring.y - 96, `👑 ${this.t('newBest')}`, '#ffd166', 1.2);
       this.audio.playReward();
     }
     if (this.challengeTarget > 0 && !this.challengeBeatenInRun && this.score >= this.challengeTarget) {
       this.challengeBeatenInRun = true;
-      this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 125);
-      this.addPopup(ring.x, ring.y - 98, this.t('challengeCleared'), '#ff3cac', 1.16);
+      this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 130);
+      this.addPopup(ring.x, ring.y - 104, this.t('challengeCleared'), '#ff3cac', 1.18);
       this.audio.playReward();
     }
 
-    // Mid-run milestone celebration bursts (10, 25, 50, 75, 100, 150)
-    const MILESTONES = [10, 25, 50, 75, 100, 150];
+    // Mid-run arcade milestone bursts
+    const MILESTONES = [250, 600, 1200, 2500, 5000, 10000];
     while (this.nextMilestoneIdx < MILESTONES.length && this.score >= MILESTONES[this.nextMilestoneIdx]) {
       const ms = MILESTONES[this.nextMilestoneIdx];
       this.nextMilestoneIdx += 1;
@@ -952,14 +1202,15 @@ export class OrbitGame {
       const prev = this.rings[this.rings.length - 1];
       const next = this.createNextRingFrom(prev, prev.index + 1);
       this.rings.push(next);
-      this.spawnPowerupsBetween(prev, next, next.index);
+      this.spawnSparksBetween(prev, next, next.index);
     }
 
     // Update targetRing
     this.targetRing = this.rings.find((r) => r.index === this.currentRing.index + 1) || lastRing;
 
-    // Prune old offscreen rings & powerups
+    // Prune old offscreen rings, sparks & powerups
     this.rings = this.rings.filter((r) => r.index >= this.currentRing.index - 1);
+    this.sparks = this.sparks.filter((sp) => !sp.collected && sp.y < this.currentRing.y + 280);
     this.powerups = this.powerups.filter((pu) => !pu.collected && pu.y < this.currentRing.y + 250);
 
     // Move camera up smoothly
@@ -1031,11 +1282,13 @@ export class OrbitGame {
       this.onHudUpdate({
         score: this.score,
         combo: this.combo,
+        multiplier: this.getScoreMultiplier(),
         feverCharge: this.feverCharge,
         feverActive: this.feverTimer > 0,
         feverRemaining: this.feverTimer,
         feverPct: this.feverTimer > 0 ? this.feverTimer / feverDuration : this.feverCharge / feverThreshold,
-        shieldCharges: this.shieldCharges
+        shieldCharges: this.shieldCharges,
+        magnetActive: this.magnetTimer > 0
       });
     }
   }
@@ -1100,9 +1353,14 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Parallax starfield
+    // Parallax starfield (accelerates visibly at high combos / FEVER!)
+    const starBoost = this.combo >= 8 ? 2.4 : this.combo >= 5 || this.feverTimer > 0 ? 1.7 : 1;
     for (const st of this.stars) {
-      const sy = ((st.y - this.cameraY * st.depth) % (this.height + 60) + (this.height + 60)) % (this.height + 60) - 30;
+      const sy =
+        (((st.y - this.cameraY * st.depth + this.time * 18 * starBoost * st.depth) % (this.height + 60)) +
+          (this.height + 60)) %
+          (this.height + 60) -
+        30;
       const tw = 0.65 + 0.35 * Math.sin(this.time * 2.5 + st.twinkle);
       ctx.fillStyle = `rgba(255, 255, 255, ${(st.alpha * tw).toFixed(3)})`;
       ctx.beginPath();
@@ -1131,7 +1389,8 @@ export class OrbitGame {
 
     // Record & Challenge horizon lines in world space
     if (this.state !== 'MENU' && this.targetRing) {
-      if (this.bestScoreToBeat > 0 && !this.bestBeatenInRun && this.bestScoreToBeat - this.score <= 6) {
+      const bestWindow = Math.max(120, Math.round(this.bestScoreToBeat * 0.22));
+      if (this.bestScoreToBeat > 0 && !this.bestBeatenInRun && this.bestScoreToBeat - this.score <= bestWindow) {
         const ly = this.targetRing.y - this.targetRing.radius - 24;
         this.drawHorizonLine(
           ctx,
@@ -1140,7 +1399,8 @@ export class OrbitGame {
           `${this.t('recordLine')}: ${this.bestScoreToBeat} (-${Math.max(1, this.bestScoreToBeat - this.score)})`
         );
       }
-      if (this.challengeTarget > 0 && !this.challengeBeatenInRun && this.challengeTarget - this.score <= 8) {
+      const chWindow = Math.max(120, Math.round(this.challengeTarget * 0.25));
+      if (this.challengeTarget > 0 && !this.challengeBeatenInRun && this.challengeTarget - this.score <= chWindow) {
         const ly = this.targetRing.y - this.targetRing.radius - 42;
         this.drawHorizonLine(
           ctx,
@@ -1163,28 +1423,59 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Render floating shield pickups
+    // Render glowing Pulse Sparks (vacuumable score & fever orbs)
+    for (const sp of this.sparks) {
+      if (sp.collected) continue;
+      const bob = sp.burst ? 0 : Math.sin(this.time * 4.8 + sp.phase) * 2.5;
+      const col = sp.gold ? '#ffd166' : pal.accent;
+      ctx.save();
+      ctx.translate(sp.x, sp.y + bob);
+      ctx.rotate(this.time * 2.6 + sp.phase);
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -sp.r);
+      ctx.lineTo(sp.r * 0.72, 0);
+      ctx.lineTo(0, sp.r);
+      ctx.lineTo(-sp.r * 0.72, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, sp.r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Render floating in-run action capsules
     for (const pu of this.powerups) {
       if (pu.collected) continue;
-      const bob = Math.sin(this.time * 4.5 + pu.phase) * 4;
-      const col = '#38f9d7';
+      const bob = Math.sin(this.time * 4.8 + pu.phase) * 4;
+      const styleMap = {
+        shield: { col: '#38f9d7', ico: '🛡' },
+        magnet: { col: '#c77dff', ico: '🧲' },
+        overdrive: { col: '#ffea00', ico: '🔥' },
+        shock: { col: '#ff3cac', ico: '💥' }
+      };
+      const st = styleMap[pu.kind] || styleMap.shield;
       ctx.save();
       ctx.translate(pu.x, pu.y + bob);
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 16;
-      ctx.fillStyle = 'rgba(10, 16, 36, 0.85)';
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.5;
+      ctx.shadowColor = st.col;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(10, 16, 36, 0.88)';
+      ctx.strokeStyle = st.col;
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, pu.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.shadowBlur = 0;
-      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.font = '700 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('🛡', 0, 1);
+      ctx.fillText(st.ico, 0, 1);
       ctx.restore();
     }
 
@@ -1375,7 +1666,7 @@ export class OrbitGame {
       ctx.fillStyle = '#ffd166';
       ctx.font = '800 11px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('👑 +10', 0, -ring.radius - 12);
+      ctx.fillText('👑 +250', 0, -ring.radius - 12);
     } else if (ring.kind === 'warp' && !ring.captured) {
       ctx.fillStyle = '#00f5d4';
       ctx.font = '800 11px "Inter", system-ui, sans-serif';
@@ -1390,7 +1681,7 @@ export class OrbitGame {
       ctx.fillStyle = '#ffd166';
       ctx.font = '700 11px "Inter", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('★ +3', 0, -ring.radius - 10);
+      ctx.fillText('★ +50', 0, -ring.radius - 10);
     }
 
     // Rotating hazard blockers
@@ -1475,7 +1766,7 @@ export class OrbitGame {
         ctx.arc(lockTarget.x, lockTarget.y, r, a0, a0 + 0.42);
         ctx.stroke();
       }
-      if (locked && this.score < 3) {
+      if (locked && this.ringsCaptured < 2) {
         ctx.font = '900 11px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#38f9d7';
         ctx.textAlign = 'center';
@@ -1494,6 +1785,30 @@ export class OrbitGame {
   drawOrb(ctx, orbColor) {
     ctx.save();
     ctx.translate(this.orb.x, this.orb.y);
+
+    // High-combo electric energy arcs around the orb (Combo 5+)
+    if (this.combo >= 5) {
+      ctx.strokeStyle = this.combo >= 8 ? '#ffea00' : '#ff3cac';
+      ctx.lineWidth = 2.2;
+      const rot = this.time * 7;
+      for (let i = 0; i < 2; i++) {
+        const a = rot + i * Math.PI;
+        ctx.beginPath();
+        ctx.arc(0, 0, ORB_RADIUS + 5.5, a, a + 1.1);
+        ctx.stroke();
+      }
+    }
+
+    // Hyper-vacuum field ring around orb when Magnet capsule is active
+    if (this.magnetTimer > 0) {
+      ctx.strokeStyle = 'rgba(199, 125, 255, 0.55)';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ORB_RADIUS + 14 + Math.sin(this.time * 10) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     // Shield bubble if active
     if (this.shieldCharges > 0) {

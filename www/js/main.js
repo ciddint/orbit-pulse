@@ -19,6 +19,45 @@ const audio = new SoundEngine(storage.data.muted);
 let reviveInterval = null;
 let toastTimer = null;
 let activeChallengeScore = 0;
+let displayedHudScore = 0;
+let targetHudScore = 0;
+let scoreRollRaf = null;
+
+function fmtScore(n) {
+  return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString(getLang() === 'tr' ? 'tr-TR' : 'en-US');
+}
+
+function animateHudScoreTo(nextScore) {
+  const scoreEl = $('hud-score');
+  if (!scoreEl) return;
+  if (nextScore <= 0) {
+    displayedHudScore = 0;
+    targetHudScore = 0;
+    scoreEl.textContent = '0';
+    return;
+  }
+  const increased = nextScore > targetHudScore;
+  targetHudScore = nextScore;
+  if (increased) {
+    scoreEl.classList.remove('score-pop');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('score-pop');
+  }
+  if (scoreRollRaf) return;
+  const step = () => {
+    const diff = targetHudScore - displayedHudScore;
+    if (Math.abs(diff) <= 1) {
+      displayedHudScore = targetHudScore;
+      scoreEl.textContent = fmtScore(displayedHudScore);
+      scoreRollRaf = null;
+      return;
+    }
+    displayedHudScore += Math.ceil(diff * 0.32);
+    scoreEl.textContent = fmtScore(displayedHudScore);
+    scoreRollRaf = requestAnimationFrame(step);
+  };
+  scoreRollRaf = requestAnimationFrame(step);
+}
 
 try {
   const params = new URLSearchParams(window.location.search);
@@ -111,7 +150,8 @@ const game = new OrbitGame($('game-canvas'), {
     const scoreEl = $('hud-score');
     const feverFillEl = $('hud-fever-fill');
     const feverBannerEl = $('hud-fever-banner');
-    scoreEl.textContent = hud.score;
+    const multEl = $('hud-mult-badge');
+    animateHudScoreTo(hud.score);
     scoreEl.classList.toggle('fever-score', Boolean(hud.feverActive));
     feverFillEl.style.width = `${Math.round(hud.feverPct * 100)}%`;
     feverFillEl.classList.toggle('fever-hot', Boolean(hud.feverActive));
@@ -120,9 +160,18 @@ const game = new OrbitGame($('game-canvas'), {
     if (hud.feverActive) {
       feverBannerEl.textContent = `${t('feverBanner')} • ${Number(hud.feverRemaining || 0).toFixed(1)}s`;
     }
+    if (multEl) {
+      const m = hud.multiplier || 1;
+      multEl.classList.toggle('hidden', m <= 1);
+      multEl.classList.toggle('m3', m === 3);
+      multEl.classList.toggle('m4', m >= 4);
+      if (m > 1) multEl.textContent = `${m}x`;
+    }
     const shieldEl = $('hud-shield-badge');
     shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
     shieldEl.textContent = hud.shieldCharges > 1 ? `🛡×${hud.shieldCharges}` : '🛡';
+    const magEl = $('hud-magnet-badge');
+    if (magEl) magEl.classList.toggle('hidden', !hud.magnetActive);
     if (hud.score > 0) {
       $('tap-hint').classList.add('hidden');
     }
@@ -147,8 +196,8 @@ const game = new OrbitGame($('game-canvas'), {
     });
 
     $('hud').classList.add('hidden');
-    $('go-score').textContent = score;
-    $('go-best').textContent = storage.data.highScore;
+    $('go-score').textContent = fmtScore(score);
+    $('go-best').textContent = fmtScore(storage.data.highScore);
     $('go-new-best').classList.toggle('hidden', !isNewBest);
 
     const unlockEl = $('go-unlock-pill');
@@ -208,7 +257,7 @@ function updateChallengeBanner() {
   const el = $('challenge-banner');
   if (!el) return;
   if (activeChallengeScore > 0) {
-    el.textContent = t('challengeBanner').replace('{n}', activeChallengeScore);
+    el.textContent = t('challengeBanner').replace('{n}', fmtScore(activeChallengeScore));
     el.classList.remove('hidden');
   } else {
     el.classList.add('hidden');
@@ -216,7 +265,7 @@ function updateChallengeBanner() {
 }
 
 function updateGlobalCounters() {
-  $('menu-best').textContent = storage.data.highScore;
+  $('menu-best').textContent = fmtScore(storage.data.highScore);
   updateStartShieldButton();
   updateLeagueBadge();
 }
@@ -237,18 +286,20 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const lang = getLang();
 
   // Priority 1: Close to active challenge
-  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= 10) {
+  const chWin = Math.max(150, Math.round(activeChallengeScore * 0.3));
+  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= chWin) {
     const rem = activeChallengeScore - score;
-    txt.textContent = t('nearChallenge').replace('{n}', rem);
+    txt.textContent = t('nearChallenge').replace('{n}', fmtScore(rem));
     fill.style.width = `${Math.min(96, Math.round((score / activeChallengeScore) * 100))}%`;
     box.classList.remove('hidden');
     return;
   }
 
   // Priority 2: Close to beating High Score
-  if (!isNewBest && prevBest >= 5 && prevBest - score > 0 && prevBest - score <= 10) {
+  const bestWin = Math.max(150, Math.round(prevBest * 0.28));
+  if (!isNewBest && prevBest >= 50 && prevBest - score > 0 && prevBest - score <= bestWin) {
     const rem = prevBest - score;
-    txt.textContent = t('nearBest').replace('{n}', rem);
+    txt.textContent = t('nearBest').replace('{n}', fmtScore(rem));
     fill.style.width = `${Math.min(96, Math.round((score / prevBest) * 100))}%`;
     box.classList.remove('hidden');
     return;
@@ -258,10 +309,10 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const nextOrb = SKINS.find(
     (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > storage.data.highScore
   );
-  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= 15) {
+  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= Math.max(200, Math.round(nextOrb.unlockScore * 0.35))) {
     const rem = nextOrb.unlockScore - storage.data.highScore;
     txt.textContent = t('nearSkinScore')
-      .replace('{n}', rem)
+      .replace('{n}', fmtScore(rem))
       .replace('{name}', nextOrb.name[lang] || nextOrb.name.tr);
     fill.style.width = `${Math.min(96, Math.round((storage.data.highScore / nextOrb.unlockScore) * 100))}%`;
     box.classList.remove('hidden');
@@ -274,7 +325,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
     const rem = Math.max(1, next.minScore - storage.data.highScore);
     const span = Math.max(1, next.minScore - league.minScore);
     txt.textContent = t('nearLeague')
-      .replace('{n}', rem)
+      .replace('{n}', fmtScore(rem))
       .replace('{name}', `${next.icon} ${next.name[lang] || next.name.tr}`);
     fill.style.width = `${Math.min(96, Math.round(((storage.data.highScore - league.minScore) / span) * 100))}%`;
     box.classList.remove('hidden');
@@ -340,15 +391,16 @@ function openReviveOverlay({ score = 0 } = {}) {
     const nextOrb = SKINS.find(
       (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > score
     );
-    if (best >= 5 && score > best) {
+    const bestWin = Math.max(150, Math.round(best * 0.25));
+    if (best >= 50 && score > best) {
       hookEl.textContent = t('reviveHookNewBest');
       hookEl.classList.remove('hidden');
-    } else if (best >= 5 && best - score <= 10 && best - score >= 0) {
-      hookEl.textContent = t('reviveHookBest').replace('{n}', Math.max(1, best - score));
+    } else if (best >= 50 && best - score <= bestWin && best - score >= 0) {
+      hookEl.textContent = t('reviveHookBest').replace('{n}', fmtScore(Math.max(1, best - score)));
       hookEl.classList.remove('hidden');
-    } else if (nextOrb && nextOrb.unlockScore - score <= 8) {
+    } else if (nextOrb && nextOrb.unlockScore - score <= Math.max(160, Math.round(nextOrb.unlockScore * 0.25))) {
       hookEl.textContent = t('reviveHookSkin')
-        .replace('{n}', nextOrb.unlockScore - score)
+        .replace('{n}', fmtScore(nextOrb.unlockScore - score))
         .replace('{name}', nextOrb.name[lang] || nextOrb.name.tr);
       hookEl.classList.remove('hidden');
     } else {
@@ -435,7 +487,7 @@ function renderShop() {
     } else {
       btn.className = 'skin-btn locked';
       btn.disabled = true;
-      btn.textContent = `🔒 ${t('unlockAtScore').replace('{n}', skin.unlockScore)}`;
+      btn.textContent = `🔒 ${t('unlockAtScore').replace('{n}', fmtScore(skin.unlockScore))}`;
     }
 
     card.append(preview, name, btn);
@@ -458,7 +510,7 @@ function renderLeagueModal() {
     const rem = Math.max(1, next.minScore - best);
     const span = Math.max(1, next.minScore - league.minScore);
     const pct = Math.min(100, Math.round(((best - league.minScore) / span) * 100));
-    $('league-modal-next').textContent = `${t('leagueNext').replace('{n}', rem)} (${next.icon} ${next.name[lang] || next.name.tr})`;
+    $('league-modal-next').textContent = `${t('leagueNext').replace('{n}', fmtScore(rem))} (${next.icon} ${next.name[lang] || next.name.tr})`;
     $('league-modal-fill').style.width = `${pct}%`;
   } else {
     $('league-modal-next').textContent = t('leagueMax');
@@ -476,7 +528,7 @@ function renderLeagueModal() {
     row.className = `league-row${entry.isYou ? ' is-you' : ''}`;
     row.innerHTML = `
       <div><span class="league-rank">#${i + 1}</span> ${entry.name}</div>
-      <strong>${entry.score}</strong>
+      <strong>${fmtScore(entry.score)}</strong>
     `;
     list.appendChild(row);
   });
@@ -604,7 +656,7 @@ function bindEvents() {
 
   // Share Challenge Link
   $('btn-share-challenge').addEventListener('click', async () => {
-    const best = Math.max(3, Number($('go-score').textContent || storage.data.highScore || 10));
+    const best = Math.max(50, storage.data.highScore || 100);
     const url = `https://ciddint.github.io/orbit-pulse/?challenge=${best}`;
     audio.playUi();
     try {

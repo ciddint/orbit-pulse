@@ -81,9 +81,28 @@ export class SoundEngine {
     this.tone({ freq: base * 1.5, type: 'triangle', duration: 0.25, gain: 0.1, delay: 0.03 });
   }
 
-  playGem() {
-    this.tone({ freq: 987.77, type: 'sine', duration: 0.09, gain: 0.13 });
-    this.tone({ freq: 1318.51, type: 'sine', duration: 0.12, gain: 0.12, delay: 0.05 });
+  playSpark(streak = 0) {
+    const scale = [783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 1975.53, 2093.0, 2349.32];
+    const f = scale[Math.min(scale.length - 1, Math.max(0, streak))];
+    this.tone({ freq: f, type: 'sine', duration: 0.085, gain: 0.12 });
+    this.tone({ freq: f * 1.5, type: 'triangle', duration: 0.075, gain: 0.055, delay: 0.024 });
+  }
+
+  playBullseye(combo = 1) {
+    // Sub-bass THUMP + bright crystalline triad shatter
+    this.tone({ freq: 118, freqEnd: 42, type: 'sine', duration: 0.24, gain: 0.24 });
+    const idx = Math.min(PENTATONIC.length - 1, Math.max(0, combo - 1));
+    const base = PENTATONIC[idx] * 1.5;
+    this.tone({ freq: base, type: 'sine', duration: 0.24, gain: 0.16 });
+    this.tone({ freq: base * 1.25, type: 'triangle', duration: 0.26, gain: 0.11, delay: 0.025 });
+    this.tone({ freq: base * 1.5, type: 'sine', duration: 0.3, gain: 0.1, delay: 0.055 });
+  }
+
+  playOverdrive() {
+    this.tone({ freq: 140, freqEnd: 56, type: 'sine', duration: 0.26, gain: 0.2 });
+    [440, 587.33, 880, 1174.66, 1760].forEach((f, i) => {
+      this.tone({ freq: f, type: 'triangle', duration: 0.16, gain: 0.12, delay: i * 0.036 });
+    });
   }
 
   playFever() {
@@ -148,7 +167,7 @@ export class SoundEngine {
       }
 
       const { score, combo, fever } = this.pulseState;
-      const bpm = Math.min(126, 92 + Math.floor(score * 0.6) + (fever ? 14 : 0));
+      const bpm = Math.min(128, 94 + Math.floor(score / 85) + (fever ? 14 : 0) + (combo >= 5 ? 6 : 0));
       const stepMs = Math.round((60000 / bpm) / 2); // Eighth-note pulse
       const step = this.pulseStep % 8;
       this.pulseStep += 1;
@@ -156,11 +175,11 @@ export class SoundEngine {
       // Warm sub-bass heartbeat on downbeats
       if (step === 0 || step === 4) {
         this.tone({
-          freq: fever ? 82 : 65,
+          freq: fever || combo >= 5 ? 84 : 65,
           freqEnd: 42,
           type: 'sine',
           duration: 0.18,
-          gain: fever ? 0.062 : 0.045
+          gain: fever || combo >= 5 ? 0.064 : 0.045
         });
       }
 
@@ -171,18 +190,18 @@ export class SoundEngine {
           freq: arp,
           type: 'triangle',
           duration: 0.09,
-          gain: fever ? 0.036 : 0.025
+          gain: fever || combo >= 5 ? 0.038 : 0.025
         });
       }
 
-      // Extra shimmer arpeggio during FEVER
-      if (fever && step % 2 === 0) {
+      // Extra shimmer arpeggio during FEVER or high combo
+      if ((fever || combo >= 5) && step % 2 === 0) {
         const hi = PENTATONIC[(step + 2) % PENTATONIC.length];
         this.tone({
           freq: hi,
           type: 'sine',
           duration: 0.08,
-          gain: 0.024
+          gain: fever ? 0.026 : 0.018
         });
       }
 
