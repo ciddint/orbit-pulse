@@ -1,4 +1,4 @@
-// Game configuration, monetization settings, skins, missions, and i18n
+// Game configuration, monetization settings, pure-skill orbs, leagues, and i18n
 
 export const ADMOB_CONFIG = {
   // Set to false and replace IDs with your real AdMob Ad Unit IDs before Play Store release!
@@ -20,12 +20,7 @@ export const ADMOB_CONFIG = {
     minTotalGamesBeforeInterstitial: 5,
     minScoreForInterstitial: 5,
     skipInterstitialIfRewardedUsed: true,
-    minScoreForRevive: 3,
-    minCoinsForDoubleReward: 2,
-    shopAdCoinReward: 40,
-    shopAdCooldownSeconds: 45,
-    headstartCost: 50,
-    headstartRings: 8
+    minScoreForRevive: 3
   },
   // Realistic benchmark eCPMs (USD per 1,000 impressions) for creator revenue simulation
   ecpmPresets: {
@@ -43,13 +38,12 @@ export const STAGE_PALETTES = [
   { name: 'Hyper Nova', bgTop: '#160512', bgBottom: '#2d0924', accent: '#ff3cac', ring: '#784ba0', danger: '#ffe600' }
 ];
 
+// 100% pure-skill cosmetic orbs (zero pay-to-win stats; unlocked by score milestones or ads)
 export const SKINS = [
   {
     id: 'plasma',
     name: { tr: 'Plazma Mavi', en: 'Plasma Cyan' },
-    perkLabel: { tr: 'Dengeli Başlangıç', en: 'Balanced Starter' },
-    perks: {},
-    price: 0,
+    unlockScore: 0,
     color: '#38f9d7',
     core: '#ffffff',
     glow: 'rgba(56, 249, 215, 0.75)',
@@ -58,9 +52,7 @@ export const SKINS = [
   {
     id: 'solar',
     name: { tr: 'Güneş Altını', en: 'Solar Gold' },
-    perkLabel: { tr: '🧲 12 sn Başlangıç Mıknatısı', en: '🧲 12s Start Magnet' },
-    perks: { startMagnetSec: 12 },
-    price: 280,
+    unlockScore: 15,
     color: '#ffd166',
     core: '#fff9e6',
     glow: 'rgba(255, 209, 102, 0.8)',
@@ -69,9 +61,7 @@ export const SKINS = [
   {
     id: 'sakura',
     name: { tr: 'Sakura Nabız', en: 'Sakura Pulse' },
-    perkLabel: { tr: '🎯 +%15 Geniş Yakalama', en: '🎯 +15% Capture Zone' },
-    perks: { captureBonusPx: 6 },
-    price: 500,
+    unlockScore: 30,
     color: '#ff66b2',
     core: '#ffe6f2',
     glow: 'rgba(255, 102, 178, 0.8)',
@@ -80,9 +70,7 @@ export const SKINS = [
   {
     id: 'emerald',
     name: { tr: 'Zümrüt Nova', en: 'Emerald Nova' },
-    perkLabel: { tr: '🛡 +1 Başlangıç Kalkanı', en: '🛡 +1 Start Shield' },
-    perks: { startShield: 1 },
-    price: 800,
+    unlockScore: 50,
     color: '#06d6a0',
     core: '#e6fff7',
     glow: 'rgba(6, 214, 160, 0.8)',
@@ -91,9 +79,7 @@ export const SKINS = [
   {
     id: 'crimson',
     name: { tr: 'Kızıl Kuyruklu', en: 'Crimson Comet' },
-    perkLabel: { tr: '🔥 2 PERFECT ile FEVER', en: '🔥 2-Perfect FEVER' },
-    perks: { feverThreshold: 2 },
-    price: 1200,
+    unlockScore: 80,
     color: '#ff4d6d',
     core: '#ffe5ec',
     glow: 'rgba(255, 77, 109, 0.85)',
@@ -102,9 +88,7 @@ export const SKINS = [
   {
     id: 'violet',
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
-    perkLabel: { tr: '💎 +%50 Kristal + 10sn Mıknatıs', en: '💎 +50% Gems + 10s Magnet' },
-    perks: { gemMultiplier: 1.5, startMagnetSec: 10 },
-    price: 1750,
+    unlockScore: 120,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -113,9 +97,7 @@ export const SKINS = [
   {
     id: 'prism',
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
-    perkLabel: { tr: '👑 Kalkan + 12sn Mıknatıs + 10sn Fever', en: '👑 Shield + 12s Magnet + 10s Fever' },
-    perks: { startShield: 1, startMagnetSec: 12, feverDuration: 10 },
-    price: 2800,
+    unlockScore: 160,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -125,111 +107,12 @@ export const SKINS = [
   {
     id: 'eclipse',
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
-    perkLabel: { tr: '🕳 Kalkan + 2-Perfect FEVER + +3 Bariyer', en: '🕳 Shield + 2-Hit FEVER + +3 Smash' },
-    perks: { startShield: 1, feverThreshold: 2, smashBonus: 3 },
-    price: 0,
-    adUnlockRequired: 10, // Unlockable purely by watching 10 rewarded ads!
+    unlockScore: null,
+    adUnlockRequired: 5,
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
     trail: '#a855f7'
-  }
-];
-
-export const DAILY_REWARDS = [
-  { day: 1, coins: 30 },
-  { day: 2, coins: 50 },
-  { day: 3, coins: 75 },
-  { day: 4, coins: 100 },
-  { day: 5, coins: 130 },
-  { day: 6, coins: 175 },
-  { day: 7, coins: 300, bonus: true }
-];
-
-export const DAILY_MASTER_CHEST_REWARD = 350;
-
-export const DAILY_MISSIONS = [
-  {
-    id: 'play',
-    type: 'gamesPlayed',
-    baseTarget: 35,
-    weekTargetStep: 10,
-    baseReward: 80,
-    weekRewardStep: 20,
-    title: { tr: '{t} oyun oyna', en: 'Play {t} games' }
-  },
-  {
-    id: 'perfect',
-    type: 'perfects',
-    baseTarget: 80,
-    weekTargetStep: 25,
-    baseReward: 120,
-    weekRewardStep: 30,
-    title: { tr: 'Toplam {t} PERFECT atış yap', en: 'Land {t} PERFECT shots' }
-  },
-  {
-    id: 'score',
-    type: 'bestRunScore',
-    baseTarget: 85,
-    weekTargetStep: 20,
-    baseReward: 180,
-    weekRewardStep: 40,
-    title: { tr: 'Tek oyunda {t} skora ulaş', en: 'Reach score {t} in one run' }
-  },
-  {
-    id: 'coins',
-    type: 'coinsCollected',
-    baseTarget: 450,
-    weekTargetStep: 150,
-    baseReward: 140,
-    weekRewardStep: 35,
-    title: { tr: 'Toplam {t} enerji kristali topla', en: 'Collect {t} energy gems' }
-  },
-  {
-    id: 'fever',
-    type: 'feversTriggered',
-    baseTarget: 12,
-    weekTargetStep: 4,
-    baseReward: 200,
-    weekRewardStep: 45,
-    title: { tr: '{t} kez FEVER MODU aç', en: 'Trigger FEVER MODE {t} times' }
-  }
-];
-
-export function getMissionSpec(mission, week = 1) {
-  const w = Math.max(0, Math.min(9, Math.floor(week) - 1));
-  return {
-    target: mission.baseTarget + w * mission.weekTargetStep,
-    reward: mission.baseReward + w * mission.weekRewardStep
-  };
-}
-
-export function getMasterChestReward(week = 1) {
-  const w = Math.max(0, Math.min(9, Math.floor(week) - 1));
-  return DAILY_MASTER_CHEST_REWARD + w * 75;
-}
-
-export const UPGRADES = [
-  {
-    id: 'feverDur',
-    icon: '🔥',
-    costs: [120, 240, 420, 680, 1000],
-    name: { tr: 'Fever Çekirdeği', en: 'Fever Core' },
-    desc: { tr: 'Seviye başına +0.4sn FEVER süresi', en: '+0.4s FEVER duration per level' }
-  },
-  {
-    id: 'magnetPower',
-    icon: '🧲',
-    costs: [120, 240, 420, 680, 1000],
-    name: { tr: 'Kristal Çekimi', en: 'Gem Tractor' },
-    desc: { tr: 'Seviye başına +22px çekim & +%10 kristal şansı', en: '+22px pull & +10% gem spawn per level' }
-  },
-  {
-    id: 'captureZone',
-    icon: '🎯',
-    costs: [150, 300, 500, 780, 1150],
-    name: { tr: 'Yakalama Alanı', en: 'Orbit Stabilizer' },
-    desc: { tr: 'Seviye başına +1.8px daha geniş halka yakalama', en: '+1.8px wider ring capture per level' }
   }
 ];
 
@@ -268,30 +151,26 @@ export const I18N = {
     tapHint: 'HEDEF HİZALANINCA DOKUN',
     startShield: 'KALKANLA BAŞLA',
     shieldReady: 'KALKAN HAZIR',
-    shop: 'MAĞAZA',
-    missions: 'GÖREVLER',
-    revenue: 'GELİR',
+    skinsNav: 'KÜRELER',
+    leagueNav: 'LİG',
+    skinsTitle: 'KOZMİK KÜRELER',
     reviveTitle: 'DEVAM ET?',
-    reviveSub: 'Kalkan kazan & kaldığın yerden sürdür',
+    reviveSub: '🛡 Kalkan + 3 Temiz Halka + Fever Desteği',
+    reviveHookBest: '🔥 REKORUNA SADECE {n} PUAN KALDI!',
+    reviveHookNewBest: '👑 YENİ REKOR TURU! SERİYİ SÜRDÜR!',
+    reviveHookSkin: '✨ {name} KÜRESİNE {n} PUAN KALDI!',
+    reviveGracePopup: '🛡 KALKAN + 3 TEMİZ HALKA!',
     watchContinue: 'REKLAM İZLE & DEVAM ET',
     noThanks: 'Hayır, teşekkürler',
     gameOver: 'OYUN BİTTİ',
     newBest: 'YENİ REKOR!',
     score: 'SKOR',
-    gems: 'KRİSTAL',
-    doubleGems: '2x KRİSTAL AL',
-    doubledDone: '2x KRİSTAL ALINDI!',
     playAgain: 'TEKRAR OYNA',
     home: 'ANA MENÜ',
-    shopTitle: 'KOSTÜM MAĞAZASI',
-    freeCoinsBtn: 'REKLAM İZLE +40',
     equipped: 'SEÇİLİ',
     equip: 'SEÇ',
-    buy: 'AL',
-    watchUnlock: 'REKLAMLA AÇ',
-    missionsTitle: 'GÜNLÜK GÖREVLER',
-    claim: 'AL',
-    claimed: 'ALINDI',
+    unlockAtScore: 'SKOR {n}',
+    newOrbUnlocked: '✨ YENİ KÜRE AÇILDI: {name}!',
     revenueTitle: 'REKLAM GELİR PANELİ',
     revenueDesc: 'Test sırasında üretilen reklam gösterimleri ve bölge bazlı tahmini AdMob geliri (1.000 gösterim / eCPM).',
     adSimTitle: 'ÖDÜLLÜ REKLAM (SİMÜLASYON)',
@@ -309,30 +188,10 @@ export const I18N = {
     fever: 'FEVER MODU!',
     perfect: 'MÜKEMMEL!',
     shieldSaved: 'KALKAN KURTARDI!',
-    blockerSmash: 'BARİYER PARÇALANDI! +2',
-    insufficientCoins: 'Yeterli kristal yok!',
-    cooldownMsg: 'Biraz bekle:',
-    dailyNav: 'HEDİYE',
-    dailyTitle: '7 GÜNLÜK SERİ ÖDÜLÜ',
-    dailySub: 'Her gün giriş yap, ödülleri katla!',
-    dayLabel: 'GÜN',
-    claimDaily2x: '2x ÖDÜL AL',
-    claimDailyFree: 'Normal Al',
-    dailyClaimedToday: 'Bugünkü ödül alındı! Yarın tekrar gel.',
-    magnetActive: 'MIKNATIS AKTİF!',
     shieldPicked: 'KALKAN KAZANILDI!',
     privacyLink: 'Gizlilik Politikası',
-    masterChestTitle: 'GÜNLÜK MASTER SANDIK',
-    masterChestDesc: 'Tüm 5 günlük görevi tamamla ve büyük ödülü aç!',
-    masterChestClaim: 'SANDIĞI AÇ',
-    masterChest2x: '2x SANDIK AÇ',
-    missionWeekBadge: 'HAFTA {w} • {d}/7 GÜN',
-    missionWeekMaxBadge: 'HAFTA {w} • MAKS ZORLUK',
-    missionWeekHint: '7 gün tüm görevleri tamamla → Hafta {next} daha zor görevler & yüksek ödüller açılır!',
-    missionWeekNextUnlocked: '🔥 Hafta {w} açıldı! Yarın yeni zorluk başlıyor!',
     milestoneHit: 'HEDEF AŞILDI!',
-    activePerkPrefix: 'AKTİF GÜÇ',
-    feverBanner: '🔥 FEVER 2x SKOR & KRİSTAL',
+    feverBanner: '🔥 FEVER 2x SKOR',
     lockNow: 'ŞİMDİ!',
     doubleSkip: '⚡ SÜPER SIÇRAMA!',
     nearMiss: '⚡ KIL PAYI!',
@@ -345,27 +204,14 @@ export const I18N = {
     challengeBanner: '⚔️ MEYDAN OKUMA: {n} SKORU GEÇ!',
     challengeBtn: '⚔️ MEYDAN OKU',
     challengeCopied: 'Meydan okuma linki kopyalandı!',
-    tabSkins: '✨ KOSTÜMLER',
-    tabLab: '🧪 LABORATUVAR',
-    labUpgrade: 'GELİŞTİR',
-    labMax: 'MAKS',
-    labTitle: 'YÖRÜNGE LABORATUVARI',
-    headstartBtn: 'WARP +8',
-    headstartArmed: 'WARP HAZIR',
     leagueTitle: 'KOZMİK LİG',
     leagueYou: 'SEN',
     leagueNext: 'Üst lige {n} puan kaldı',
     leagueMax: 'Zirvedesin! Kozmik Efsane',
-    luckyTrialBtn: '🎁 1 TUR ÜCRETSİZ DENE:',
-    luckyTrialActive: '🎁 DENEME AKTİF:',
-    tierBronze: 'BRONZ',
-    tierSilver: 'GÜMÜŞ',
-    tierGold: 'ALTIN',
-    tierMax: 'TAMAMLANDI',
     nearChallenge: '⚔️ Meydan okumaya sadece {n} puan kaldı!',
     nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
-    nearSkin: '✨ {name} kostümüne {n} ◆ kaldı!',
-    nearMission: '🎯 "{title}" görevine çok az kaldı ({cur}/{tgt})!'
+    nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!',
+    nearLeague: '🏆 {name} ligine {n} puan kaldı!'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -374,30 +220,26 @@ export const I18N = {
     tapHint: 'TAP WHEN AIM LOCKS ON TARGET',
     startShield: 'START WITH SHIELD',
     shieldReady: 'SHIELD ARMED',
-    shop: 'SHOP',
-    missions: 'MISSIONS',
-    revenue: 'REVENUE',
+    skinsNav: 'ORBS',
+    leagueNav: 'LEAGUE',
+    skinsTitle: 'COSMIC ORBS',
     reviveTitle: 'SECOND CHANCE?',
-    reviveSub: 'Get a shield & continue your run',
+    reviveSub: '🛡 Shield + 3 Clean Rings + Fever Boost',
+    reviveHookBest: '🔥 ONLY {n} PTS FROM YOUR BEST!',
+    reviveHookNewBest: '👑 NEW BEST RUN! KEEP GOING!',
+    reviveHookSkin: '✨ ONLY {n} PTS TO UNLOCK {name}!',
+    reviveGracePopup: '🛡 SHIELD + 3 CLEAN RINGS!',
     watchContinue: 'WATCH AD & CONTINUE',
     noThanks: 'No thanks',
     gameOver: 'GAME OVER',
     newBest: 'NEW HIGH SCORE!',
     score: 'SCORE',
-    gems: 'GEMS',
-    doubleGems: 'GET 2x GEMS',
-    doubledDone: '2x GEMS CLAIMED!',
     playAgain: 'PLAY AGAIN',
     home: 'HOME',
-    shopTitle: 'ORB SKINS',
-    freeCoinsBtn: 'WATCH AD +40',
     equipped: 'EQUIPPED',
     equip: 'EQUIP',
-    buy: 'BUY',
-    watchUnlock: 'WATCH TO UNLOCK',
-    missionsTitle: 'DAILY MISSIONS',
-    claim: 'CLAIM',
-    claimed: 'DONE',
+    unlockAtScore: 'SCORE {n}',
+    newOrbUnlocked: '✨ NEW ORB UNLOCKED: {name}!',
     revenueTitle: 'AD REVENUE TELEMETRY',
     revenueDesc: 'Live ad impressions triggered during testing and estimated AdMob earnings by target market eCPM.',
     adSimTitle: 'REWARDED AD (SIMULATOR)',
@@ -415,30 +257,10 @@ export const I18N = {
     fever: 'FEVER MODE!',
     perfect: 'PERFECT!',
     shieldSaved: 'SHIELD SAVED!',
-    blockerSmash: 'SMASHED! +2',
-    insufficientCoins: 'Not enough gems!',
-    cooldownMsg: 'Cooldown:',
-    dailyNav: 'DAILY',
-    dailyTitle: '7-DAY LOGIN STREAK',
-    dailySub: 'Return every day for bigger gem rewards!',
-    dayLabel: 'DAY',
-    claimDaily2x: 'CLAIM 2x REWARD',
-    claimDailyFree: 'Claim Normal',
-    dailyClaimedToday: 'Claimed for today! Come back tomorrow.',
-    magnetActive: 'GEM MAGNET!',
     shieldPicked: 'SHIELD PICKED!',
     privacyLink: 'Privacy Policy',
-    masterChestTitle: 'DAILY MASTER CHEST',
-    masterChestDesc: 'Complete all 5 daily missions to unlock the mega reward!',
-    masterChestClaim: 'OPEN CHEST',
-    masterChest2x: 'OPEN 2x CHEST',
-    missionWeekBadge: 'WEEK {w} • DAY {d}/7',
-    missionWeekMaxBadge: 'WEEK {w} • MAX TIER',
-    missionWeekHint: 'Clear all 5 missions on 7 days → Unlock Week {next} harder targets & bigger rewards!',
-    missionWeekNextUnlocked: '🔥 Week {w} unlocked! Higher targets start tomorrow!',
     milestoneHit: 'MILESTONE!',
-    activePerkPrefix: 'ACTIVE BOOST',
-    feverBanner: '🔥 FEVER 2x SCORE & GEMS',
+    feverBanner: '🔥 FEVER 2x SCORE',
     lockNow: 'LOCK!',
     doubleSkip: '⚡ DOUBLE SKIP!',
     nearMiss: '⚡ CLOSE CALL!',
@@ -451,26 +273,13 @@ export const I18N = {
     challengeBanner: '⚔️ CHALLENGE: BEAT SCORE {n}!',
     challengeBtn: '⚔️ CHALLENGE',
     challengeCopied: 'Challenge link copied!',
-    tabSkins: '✨ SKINS',
-    tabLab: '🧪 ORBIT LAB',
-    labUpgrade: 'UPGRADE',
-    labMax: 'MAX',
-    labTitle: 'ORBIT LAB MODULES',
-    headstartBtn: 'WARP +8',
-    headstartArmed: 'WARP ARMED',
     leagueTitle: 'COSMIC LEAGUE',
     leagueYou: 'YOU',
     leagueNext: '{n} pts to next league',
     leagueMax: 'Top tier! Cosmic Legend',
-    luckyTrialBtn: '🎁 FREE 1-RUN TRIAL:',
-    luckyTrialActive: '🎁 TRIAL ACTIVE:',
-    tierBronze: 'BRONZE',
-    tierSilver: 'SILVER',
-    tierGold: 'GOLD',
-    tierMax: 'MASTERED',
     nearChallenge: '⚔️ Only {n} pts away from winning the Challenge!',
     nearBest: '🔥 Only {n} pts away from a New Best!',
-    nearSkin: '✨ Only {n} ◆ away from {name}!',
-    nearMission: '🎯 Almost done: "{title}" ({cur}/{tgt})!'
+    nearSkinScore: '✨ Only {n} pts away from {name}!',
+    nearLeague: '🏆 {n} pts to reach {name}!'
   }
 };

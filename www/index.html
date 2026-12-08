@@ -19,13 +19,10 @@
       <div id="stage-wrap">
         <canvas id="game-canvas"></canvas>
 
-        <!-- Gameplay HUD -->
+        <!-- Minimal Gameplay HUD -->
         <div id="hud" class="hidden">
           <div class="hud-top">
-            <div class="hud-pill gems-pill">
-              <span class="gem-icon">◆</span>
-              <span id="hud-gems">0</span>
-            </div>
+            <div class="hud-spacer"></div>
             <div class="hud-score-wrap">
               <div id="hud-score">0</div>
               <div class="fever-bar">
@@ -33,7 +30,6 @@
               </div>
             </div>
             <div class="hud-right">
-              <div id="hud-magnet-badge" class="magnet-pill hidden" title="Magnet">🧲</div>
               <div id="hud-shield-badge" class="shield-pill hidden" title="Shield">🛡</div>
               <button id="btn-hud-mute" class="icon-btn small" aria-label="Sound">🔊</button>
             </div>
@@ -42,13 +38,10 @@
           <div id="tap-hint" class="tap-hint" data-i18n="tapHint">HEDEF HİZALANINCA DOKUN</div>
         </div>
 
-        <!-- Home Overlay -->
+        <!-- Minimal Home Overlay -->
         <div id="screen-menu" class="overlay">
           <div class="top-bar">
-            <div class="hud-pill gems-pill">
-              <span class="gem-icon">◆</span>
-              <span id="menu-gems">0</span>
-            </div>
+            <div class="hud-spacer"></div>
             <div class="top-actions">
               <button id="btn-lang" class="pill-btn">TR</button>
               <button id="btn-revenue" class="icon-btn" title="Ad Revenue">📊</button>
@@ -66,7 +59,6 @@
             <div id="challenge-banner" class="challenge-banner hidden"></div>
             <h1 class="game-title">ORBIT<span>PULSE</span></h1>
             <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
-            <div id="menu-perk-pill" class="perk-pill"></div>
           </div>
 
           <div class="menu-cta-stack">
@@ -75,43 +67,28 @@
               <span data-i18n="play">OYNA</span>
             </button>
 
-            <div class="boost-row">
-              <button id="btn-start-shield" class="btn-reward-pill">
-                <span class="ad-tag">AD</span>
-                <span>🛡</span>
-                <span id="start-shield-label" data-i18n="startShield">KALKANLA BAŞLA</span>
-              </button>
-              <button id="btn-start-headstart" class="btn-reward-pill warp-pill">
-                <span>⚡</span>
-                <span id="headstart-label" data-i18n="headstartBtn">WARP +8</span>
-                <span class="cost-tag" id="headstart-cost-tag">◆ 50</span>
-              </button>
-            </div>
-
-            <button id="btn-lucky-trial" class="btn-trial-pill hidden"></button>
+            <button id="btn-start-shield" class="btn-reward-pill">
+              <span class="ad-tag">AD</span>
+              <span>🛡</span>
+              <span id="start-shield-label" data-i18n="startShield">KALKANLA BAŞLA</span>
+            </button>
           </div>
 
-          <div class="bottom-nav cols-3">
+          <div class="bottom-nav cols-2">
             <button id="btn-open-shop" class="nav-card">
               <span class="nav-ico">✨</span>
-              <span data-i18n="shop">MAĞAZA</span>
+              <span data-i18n="skinsNav">KÜRELER</span>
             </button>
-            <button id="btn-open-daily" class="nav-card">
-              <span class="nav-ico">🎁</span>
-              <span data-i18n="dailyNav">HEDİYE</span>
-              <span id="daily-dot" class="notif-dot hidden"></span>
-            </button>
-            <button id="btn-open-missions" class="nav-card">
-              <span class="nav-ico">🎯</span>
-              <span data-i18n="missions">GÖREVLER</span>
-              <span id="mission-dot" class="notif-dot hidden"></span>
+            <button id="btn-open-league-nav" class="nav-card">
+              <span class="nav-ico">🏆</span>
+              <span data-i18n="leagueNav">LİG</span>
             </button>
           </div>
 
           <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener" data-i18n="privacyLink">Gizlilik Politikası</a>
         </div>
 
-        <!-- Second Chance Revive Overlay (Rewarded Ad #1) -->
+        <!-- High-Tension Second Chance Revive Overlay -->
         <div id="screen-revive" class="overlay modal-backdrop hidden">
           <div class="glass-card center-card">
             <div class="revive-ring">
@@ -121,8 +98,9 @@
               </svg>
               <span id="revive-count">5</span>
             </div>
+            <div id="revive-hook" class="revive-hook-pill hidden"></div>
             <h2 data-i18n="reviveTitle">DEVAM ET?</h2>
-            <p class="muted" data-i18n="reviveSub">Kalkan kazan &amp; kaldığın yerden sürdür</p>
+            <p class="muted" data-i18n="reviveSub">🛡 Kalkan + 3 Temiz Halka + Fever Desteği</p>
             <button id="btn-revive-watch" class="btn-gold full-w">
               <span class="ad-tag dark">AD</span>
               <span data-i18n="watchContinue">REKLAM İZLE &amp; DEVAM ET</span>
@@ -131,13 +109,13 @@
           </div>
         </div>
 
-        <!-- Game Over Overlay (Rewarded Ad #2: 2x Gems) -->
+        <!-- Clean Game Over Overlay -->
         <div id="screen-gameover" class="overlay modal-backdrop hidden">
           <div class="glass-card center-card">
             <div id="go-new-best" class="new-best-pill hidden" data-i18n="newBest">YENİ REKOR!</div>
             <h2 data-i18n="gameOver">OYUN BİTTİ</h2>
 
-            <div class="score-grid">
+            <div class="score-grid cols-2">
               <div class="stat-box">
                 <span class="stat-lbl" data-i18n="score">SKOR</span>
                 <strong id="go-score">0</strong>
@@ -146,120 +124,54 @@
                 <span class="stat-lbl" data-i18n="best">EN İYİ</span>
                 <strong id="go-best">0</strong>
               </div>
-              <div class="stat-box">
-                <span class="stat-lbl" data-i18n="gems">KRİSTAL</span>
-                <strong class="gold-txt">+<span id="go-gems">0</span></strong>
-              </div>
             </div>
+
+            <div id="go-unlock-pill" class="unlock-pill hidden"></div>
 
             <div id="go-near-goal" class="near-goal-box hidden">
               <div id="go-near-text" class="near-goal-text"></div>
               <div class="near-goal-bar"><div id="go-near-fill"></div></div>
             </div>
 
-            <button id="btn-go-trial" class="btn-trial full-w hidden"></button>
-
-            <button id="btn-double-gems" class="btn-gold full-w hidden">
-              <span class="ad-tag dark">AD</span>
-              <span id="double-gems-label" data-i18n="doubleGems">2x KRİSTAL AL</span>
-            </button>
-
             <button id="btn-retry" class="btn-primary full-w" data-i18n="playAgain">TEKRAR OYNA</button>
 
             <div class="row-3">
               <button id="btn-go-home" class="btn-secondary" data-i18n="home">ANA MENÜ</button>
-              <button id="btn-go-shop" class="btn-secondary" data-i18n="shop">MAĞAZA</button>
+              <button id="btn-go-shop" class="btn-secondary" data-i18n="skinsNav">KÜRELER</button>
               <button id="btn-share-challenge" class="btn-secondary challenge-btn" data-i18n="challengeBtn">⚔️ MEYDAN OKU</button>
             </div>
           </div>
         </div>
 
-        <!-- Skin Shop Modal -->
+        <!-- Pure-Skill Cosmic Orbs Gallery Modal -->
         <div id="modal-shop" class="overlay modal-backdrop hidden">
           <div class="glass-card sheet-card">
             <div class="sheet-header">
-              <h3 data-i18n="shopTitle">KOSTÜM MAĞAZASI</h3>
-              <div class="sheet-right">
-                <div class="hud-pill gems-pill compact">
-                  <span class="gem-icon">◆</span>
-                  <span id="shop-gems">0</span>
-                </div>
-                <button class="icon-btn small close-modal" data-close="modal-shop">✕</button>
-              </div>
+              <h3 data-i18n="skinsTitle">KOZMİK KÜRELER</h3>
+              <button class="icon-btn small close-modal" data-close="modal-shop">✕</button>
             </div>
-
-            <div class="shop-tabs">
-              <button id="tab-btn-skins" class="shop-tab active" data-i18n="tabSkins">✨ KOSTÜMLER</button>
-              <button id="tab-btn-lab" class="shop-tab" data-i18n="tabLab">🧪 LABORATUVAR</button>
-            </div>
-
-            <div id="shop-skins-pane" class="shop-pane">
-              <button id="btn-shop-free-coins" class="btn-gold full-w compact-btn">
-                <span class="ad-tag dark">AD</span>
-                <span id="shop-free-label" data-i18n="freeCoinsBtn">REKLAM İZLE +40</span>
-              </button>
-
-              <div id="shop-grid" class="shop-grid"></div>
-            </div>
-
-            <div id="shop-lab-pane" class="shop-pane hidden">
-              <div id="lab-list" class="lab-list"></div>
-            </div>
+            <div id="shop-grid" class="shop-grid"></div>
           </div>
         </div>
 
-        <!-- Daily Missions Modal -->
-        <div id="modal-missions" class="overlay modal-backdrop hidden">
+        <!-- Cosmic League Modal -->
+        <div id="modal-league" class="overlay modal-backdrop hidden">
           <div class="glass-card sheet-card">
             <div class="sheet-header">
-              <h3 data-i18n="missionsTitle">GÜNLÜK GÖREVLER</h3>
-              <button class="icon-btn small close-modal" data-close="modal-missions">✕</button>
+              <h3 data-i18n="leagueTitle">KOZMİK LİG</h3>
+              <button class="icon-btn small close-modal" data-close="modal-league">✕</button>
             </div>
-            <div id="mission-week-bar" class="mission-week-bar">
-              <span id="mission-week-badge" class="mission-week-pill">HAFTA 1 • 0/7 GÜN</span>
-              <span id="mission-week-hint" class="mission-week-hint"></span>
-            </div>
-            <div id="master-chest-box" class="master-chest-box">
-              <div class="mc-top">
+            <div class="league-summary">
+              <div class="league-hero-row">
+                <span id="league-modal-icon" class="league-big-icon">🥉</span>
                 <div>
-                  <div class="mc-title">🧰 <span data-i18n="masterChestTitle">GÜNLÜK MASTER SANDIK</span></div>
-                  <div class="mc-desc" data-i18n="masterChestDesc">Tüm görevleri tamamla ve büyük ödülü aç!</div>
+                  <div id="league-modal-name" class="league-modal-name">Bronz Yörünge</div>
+                  <div id="league-modal-next" class="league-modal-next"></div>
                 </div>
-                <div id="mc-progress-badge" class="mc-badge">0/5</div>
               </div>
-              <div id="mc-actions" class="mc-actions hidden">
-                <button id="btn-master-chest-2x" class="btn-gold compact-mc-btn">
-                  <span class="ad-tag dark">AD</span>
-                  <span id="mc-2x-label">2x SANDIK AÇ (+500)</span>
-                </button>
-                <button id="btn-master-chest-free" class="btn-secondary compact-mc-btn">
-                  SANDIĞI AÇ (+250)
-                </button>
-              </div>
+              <div class="near-goal-bar"><div id="league-modal-fill"></div></div>
             </div>
-            <div id="missions-list" class="missions-list"></div>
-          </div>
-        </div>
-
-        <!-- 7-Day Daily Login Streak Modal -->
-        <div id="modal-daily" class="overlay modal-backdrop hidden">
-          <div class="glass-card sheet-card">
-            <div class="sheet-header">
-              <h3 data-i18n="dailyTitle">7 GÜNLÜK SERİ ÖDÜLÜ</h3>
-              <button class="icon-btn small close-modal" data-close="modal-daily">✕</button>
-            </div>
-            <p class="muted small-txt" data-i18n="dailySub">Her gün giriş yap, ödülleri katla!</p>
-            <div id="daily-grid" class="daily-grid"></div>
-            <div id="daily-actions" class="daily-actions">
-              <button id="btn-daily-claim-2x" class="btn-gold full-w">
-                <span class="ad-tag dark">AD</span>
-                <span id="daily-2x-label" data-i18n="claimDaily2x">2x ÖDÜL AL</span>
-              </button>
-              <button id="btn-daily-claim-free" class="btn-ghost full-w" data-i18n="claimDailyFree">Normal Al</button>
-            </div>
-            <div id="daily-done-msg" class="daily-done-msg hidden" data-i18n="dailyClaimedToday">
-              Bugünkü ödül alındı! Yarın tekrar gel.
-            </div>
+            <div id="league-list" class="league-list"></div>
           </div>
         </div>
 
@@ -314,27 +226,6 @@
                 <div class="proj-ecpm" id="proj-ecpm-info"></div>
               </div>
             </div>
-          </div>
-        </div>
-
-        <!-- Cosmic League Modal -->
-        <div id="modal-league" class="overlay modal-backdrop hidden">
-          <div class="glass-card sheet-card">
-            <div class="sheet-header">
-              <h3 data-i18n="leagueTitle">KOZMİK LİG</h3>
-              <button class="icon-btn small close-modal" data-close="modal-league">✕</button>
-            </div>
-            <div class="league-summary">
-              <div class="league-hero-row">
-                <span id="league-modal-icon" class="league-big-icon">🥉</span>
-                <div>
-                  <div id="league-modal-name" class="league-modal-name">Bronz Yörünge</div>
-                  <div id="league-modal-next" class="league-modal-next"></div>
-                </div>
-              </div>
-              <div class="near-goal-bar"><div id="league-modal-fill"></div></div>
-            </div>
-            <div id="league-list" class="league-list"></div>
           </div>
         </div>
 

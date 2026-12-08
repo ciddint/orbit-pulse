@@ -103,10 +103,14 @@ body {
 }
 
 .hud-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
   gap: 8px;
+}
+
+.hud-spacer {
+  min-width: 1px;
 }
 
 .hud-score-wrap {
@@ -176,6 +180,7 @@ body {
 .hud-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   pointer-events: auto;
 }
@@ -573,15 +578,13 @@ button:active {
   gap: 8px;
 }
 
-.bottom-nav.cols-3 {
-  grid-template-columns: repeat(3, 1fr);
+.bottom-nav.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
 }
 
-.bottom-nav.cols-3 .nav-card {
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 6px;
-  font-size: 11px;
+.bottom-nav.cols-2 .nav-card {
+  padding: 12px 10px;
+  font-size: 13px;
 }
 
 .privacy-link {
@@ -803,12 +806,39 @@ button:active {
   letter-spacing: 1px;
 }
 
+.revive-hook-pill {
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(255, 60, 172, 0.22), rgba(255, 209, 102, 0.22));
+  border: 1px solid rgba(255, 209, 102, 0.65);
+  color: #ffe66d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  animation: feverPop 0.35s ease;
+}
+
+.unlock-pill {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(56, 249, 215, 0.18), rgba(255, 209, 102, 0.18));
+  border: 1px solid rgba(56, 249, 215, 0.55);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 900;
+}
+
 .score-grid {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin: 4px 0;
+}
+
+.score-grid.cols-2 {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .stat-box {
@@ -1192,6 +1222,13 @@ button:active {
 .skin-btn.equipped {
   background: rgba(56, 249, 215, 0.22);
   color: var(--cyan);
+}
+
+.skin-btn.locked {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: default;
 }
 
 /* Master Chest & Missions */
