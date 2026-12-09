@@ -6,6 +6,7 @@ function defaultState() {
   return {
     lang: 'tr',
     muted: false,
+    scoreScaleVersion: 2,
     highScore: 0,
     totalGames: 0,
     unlockedSkins: ['plasma'],
@@ -38,10 +39,16 @@ class StorageService {
       if (!unlocked.includes('plasma')) unlocked.unshift('plasma');
       const equipped = unlocked.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'plasma';
 
+      let highScore = Math.max(0, Number(parsed.highScore || 0));
+      if (!parsed.scoreScaleVersion && highScore > 120) {
+        highScore = Math.max(12, Math.round(highScore / 12));
+      }
+
       return {
         lang: parsed.lang === 'en' ? 'en' : 'tr',
         muted: Boolean(parsed.muted),
-        highScore: Math.max(0, Number(parsed.highScore || 0)),
+        scoreScaleVersion: 2,
+        highScore,
         totalGames: Math.max(0, Number(parsed.totalGames || 0)),
         unlockedSkins: unlocked,
         equippedSkin: equipped,

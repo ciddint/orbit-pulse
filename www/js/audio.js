@@ -82,20 +82,17 @@ export class SoundEngine {
   }
 
   playSpark(streak = 0) {
-    const scale = [783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 1975.53, 2093.0, 2349.32];
-    const f = scale[Math.min(scale.length - 1, Math.max(0, streak))];
-    this.tone({ freq: f, type: 'sine', duration: 0.085, gain: 0.12 });
-    this.tone({ freq: f * 1.5, type: 'triangle', duration: 0.075, gain: 0.055, delay: 0.024 });
+    const scale = [783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+    const f = scale[Math.min(scale.length - 1, Math.max(0, streak - 1))];
+    this.tone({ freq: f, type: 'sine', duration: 0.075, gain: 0.085 });
   }
 
   playBullseye(combo = 1) {
-    // Sub-bass THUMP + bright crystalline triad shatter
-    this.tone({ freq: 118, freqEnd: 42, type: 'sine', duration: 0.24, gain: 0.24 });
+    this.tone({ freq: 115, freqEnd: 46, type: 'sine', duration: 0.18, gain: 0.17 });
     const idx = Math.min(PENTATONIC.length - 1, Math.max(0, combo - 1));
-    const base = PENTATONIC[idx] * 1.5;
-    this.tone({ freq: base, type: 'sine', duration: 0.24, gain: 0.16 });
-    this.tone({ freq: base * 1.25, type: 'triangle', duration: 0.26, gain: 0.11, delay: 0.025 });
-    this.tone({ freq: base * 1.5, type: 'sine', duration: 0.3, gain: 0.1, delay: 0.055 });
+    const base = PENTATONIC[idx];
+    this.tone({ freq: base, type: 'sine', duration: 0.2, gain: 0.15 });
+    this.tone({ freq: base * 1.5, type: 'triangle', duration: 0.22, gain: 0.09, delay: 0.025 });
   }
 
   playOverdrive() {
@@ -167,7 +164,7 @@ export class SoundEngine {
       }
 
       const { score, combo, fever } = this.pulseState;
-      const bpm = Math.min(128, 94 + Math.floor(score / 85) + (fever ? 14 : 0) + (combo >= 5 ? 6 : 0));
+      const bpm = Math.min(124, 92 + Math.floor(score * 0.35) + (fever ? 12 : 0));
       const stepMs = Math.round((60000 / bpm) / 2); // Eighth-note pulse
       const step = this.pulseStep % 8;
       this.pulseStep += 1;

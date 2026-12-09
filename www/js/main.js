@@ -161,11 +161,7 @@ const game = new OrbitGame($('game-canvas'), {
       feverBannerEl.textContent = `${t('feverBanner')} • ${Number(hud.feverRemaining || 0).toFixed(1)}s`;
     }
     if (multEl) {
-      const m = hud.multiplier || 1;
-      multEl.classList.toggle('hidden', m <= 1);
-      multEl.classList.toggle('m3', m === 3);
-      multEl.classList.toggle('m4', m >= 4);
-      if (m > 1) multEl.textContent = `${m}x`;
+      multEl.classList.add('hidden');
     }
     const shieldEl = $('hud-shield-badge');
     shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
@@ -286,8 +282,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const lang = getLang();
 
   // Priority 1: Close to active challenge
-  const chWin = Math.max(150, Math.round(activeChallengeScore * 0.3));
-  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= chWin) {
+  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= 12) {
     const rem = activeChallengeScore - score;
     txt.textContent = t('nearChallenge').replace('{n}', fmtScore(rem));
     fill.style.width = `${Math.min(96, Math.round((score / activeChallengeScore) * 100))}%`;
@@ -296,8 +291,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   }
 
   // Priority 2: Close to beating High Score
-  const bestWin = Math.max(150, Math.round(prevBest * 0.28));
-  if (!isNewBest && prevBest >= 50 && prevBest - score > 0 && prevBest - score <= bestWin) {
+  if (!isNewBest && prevBest >= 6 && prevBest - score > 0 && prevBest - score <= 12) {
     const rem = prevBest - score;
     txt.textContent = t('nearBest').replace('{n}', fmtScore(rem));
     fill.style.width = `${Math.min(96, Math.round((score / prevBest) * 100))}%`;
@@ -309,7 +303,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const nextOrb = SKINS.find(
     (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > storage.data.highScore
   );
-  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= Math.max(200, Math.round(nextOrb.unlockScore * 0.35))) {
+  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= 18) {
     const rem = nextOrb.unlockScore - storage.data.highScore;
     txt.textContent = t('nearSkinScore')
       .replace('{n}', fmtScore(rem))
@@ -391,14 +385,13 @@ function openReviveOverlay({ score = 0 } = {}) {
     const nextOrb = SKINS.find(
       (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > score
     );
-    const bestWin = Math.max(150, Math.round(best * 0.25));
-    if (best >= 50 && score > best) {
+    if (best >= 6 && score > best) {
       hookEl.textContent = t('reviveHookNewBest');
       hookEl.classList.remove('hidden');
-    } else if (best >= 50 && best - score <= bestWin && best - score >= 0) {
+    } else if (best >= 6 && best - score <= 10 && best - score >= 0) {
       hookEl.textContent = t('reviveHookBest').replace('{n}', fmtScore(Math.max(1, best - score)));
       hookEl.classList.remove('hidden');
-    } else if (nextOrb && nextOrb.unlockScore - score <= Math.max(160, Math.round(nextOrb.unlockScore * 0.25))) {
+    } else if (nextOrb && nextOrb.unlockScore - score <= 10) {
       hookEl.textContent = t('reviveHookSkin')
         .replace('{n}', fmtScore(nextOrb.unlockScore - score))
         .replace('{name}', nextOrb.name[lang] || nextOrb.name.tr);
@@ -656,7 +649,7 @@ function bindEvents() {
 
   // Share Challenge Link
   $('btn-share-challenge').addEventListener('click', async () => {
-    const best = Math.max(50, storage.data.highScore || 100);
+    const best = Math.max(10, storage.data.highScore || 15);
     const url = `https://ciddint.github.io/orbit-pulse/?challenge=${best}`;
     audio.playUi();
     try {
