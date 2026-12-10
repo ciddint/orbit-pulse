@@ -40,11 +40,13 @@ export const STAGE_PALETTES = [
   { name: 'Hyper Nova', bgTop: '#160512', bgBottom: '#2d0924', accent: '#ff3cac', ring: '#784ba0', danger: '#ffe600' }
 ];
 
-// 100% pure-skill cosmetic orbs (zero pay-to-win stats; unlocked by score milestones or ads)
+// 4 Prestige Cosmetic Orbs — each transforms the playfield background & planet architecture
 export const SKINS = [
   {
     id: 'plasma',
     name: { tr: 'Plazma Mavi', en: 'Plasma Cyan' },
+    theme: 'cosmos',
+    themeLabel: { tr: '🌌 Kozmik Uzay & Neon Gezegenler', en: '🌌 Cosmic Space & Neon Planets' },
     unlockScore: 0,
     color: '#38f9d7',
     core: '#ffffff',
@@ -52,45 +54,11 @@ export const SKINS = [
     trail: '#4facfe'
   },
   {
-    id: 'solar',
-    name: { tr: 'Güneş Altını', en: 'Solar Gold' },
-    unlockScore: 20,
-    color: '#ffd166',
-    core: '#fff9e6',
-    glow: 'rgba(255, 209, 102, 0.8)',
-    trail: '#ff7b00'
-  },
-  {
-    id: 'sakura',
-    name: { tr: 'Sakura Nabız', en: 'Sakura Pulse' },
-    unlockScore: 45,
-    color: '#ff66b2',
-    core: '#ffe6f2',
-    glow: 'rgba(255, 102, 178, 0.8)',
-    trail: '#c77dff'
-  },
-  {
-    id: 'emerald',
-    name: { tr: 'Zümrüt Nova', en: 'Emerald Nova' },
-    unlockScore: 80,
-    color: '#06d6a0',
-    core: '#e6fff7',
-    glow: 'rgba(6, 214, 160, 0.8)',
-    trail: '#00bbf9'
-  },
-  {
-    id: 'crimson',
-    name: { tr: 'Kızıl Kuyruklu', en: 'Crimson Comet' },
-    unlockScore: 130,
-    color: '#ff4d6d',
-    core: '#ffe5ec',
-    glow: 'rgba(255, 77, 109, 0.85)',
-    trail: '#ff9f1c'
-  },
-  {
     id: 'violet',
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
-    unlockScore: 200,
+    theme: 'cyber',
+    themeLabel: { tr: '⚡ Siber Izgara & Altıgen Gezegenler', en: '⚡ Cyber Grid & Hex Planets' },
+    unlockScore: 350,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -99,7 +67,9 @@ export const SKINS = [
   {
     id: 'prism',
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
-    unlockScore: 300,
+    theme: 'prism',
+    themeLabel: { tr: '🌈 Aurora Gökyüzü & Kristal Gezegenler', en: '🌈 Aurora Sky & Crystal Planets' },
+    unlockScore: 600,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -109,7 +79,9 @@ export const SKINS = [
   {
     id: 'eclipse',
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
-    unlockScore: 450,
+    theme: 'eclipse',
+    themeLabel: { tr: '🕳 Olay Ufku & Kara Delik Gezegenler', en: '🕳 Event Horizon & Singularity Planets' },
+    unlockScore: 1500,
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',

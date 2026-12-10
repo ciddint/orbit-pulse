@@ -176,7 +176,43 @@ export class OrbitGame {
     this.ctx.setTransform(dpr * this.scale, 0, 0, dpr * this.scale, 0, 0);
   }
 
+  getThemeId() {
+    return (this.skin && this.skin.theme) || 'cosmos';
+  }
+
   getPalette() {
+    const theme = this.getThemeId();
+    if (theme === 'cyber') {
+      return {
+        name: 'Cyber Grid',
+        bgTop: '#0b041a',
+        bgBottom: '#1c0836',
+        accent: '#00f5d4',
+        ring: '#9d4edd',
+        danger: '#ff4d6d'
+      };
+    }
+    if (theme === 'prism') {
+      const h = Math.floor(this.hueShift * 0.25) % 360;
+      return {
+        name: 'Prism Aurora',
+        bgTop: '#07061a',
+        bgBottom: '#170a2e',
+        accent: `hsl(${h}, 95%, 68%)`,
+        ring: `hsl(${(h + 75) % 360}, 90%, 66%)`,
+        danger: '#ff4d6d'
+      };
+    }
+    if (theme === 'eclipse') {
+      return {
+        name: 'Event Horizon',
+        bgTop: '#040208',
+        bgBottom: '#14030f',
+        accent: '#f43f5e',
+        ring: '#a855f7',
+        danger: '#ffbe0b'
+      };
+    }
     const idx = Math.floor(this.ringsCaptured / 8) % STAGE_PALETTES.length;
     return STAGE_PALETTES[idx];
   }
@@ -1190,6 +1226,8 @@ export class OrbitGame {
     const ctx = this.ctx;
     const pal = this.getPalette();
 
+    const theme = this.getThemeId();
+
     // Background cosmic gradient
     const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
     bgGrad.addColorStop(0, pal.bgTop);
@@ -1206,10 +1244,24 @@ export class OrbitGame {
       this.height * 0.32,
       300
     );
-    neb.addColorStop(0, this.feverTimer > 0 ? 'rgba(255, 234, 0, 0.22)' : 'rgba(79, 172, 254, 0.10)');
+    neb.addColorStop(
+      0,
+      this.feverTimer > 0
+        ? 'rgba(255, 234, 0, 0.22)'
+        : theme === 'eclipse'
+          ? 'rgba(244, 63, 94, 0.15)'
+          : theme === 'cyber'
+            ? 'rgba(157, 78, 221, 0.16)'
+            : theme === 'prism'
+              ? 'rgba(56, 249, 215, 0.12)'
+              : 'rgba(79, 172, 254, 0.10)'
+    );
     neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = neb;
     ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
+
+    // Distinct signature background layer per equipped orb
+    this.drawThemeBackground(ctx, theme);
 
     // Hyper-speed neon streaks during FEVER MODE or WARPING
     if (this.feverTimer > 0 || this.state === 'WARPING') {
@@ -1444,9 +1496,85 @@ export class OrbitGame {
     ctx.restore();
   }
 
+  drawThemeBackground(ctx, theme) {
+    if (theme === 'cyber') {
+      ctx.save();
+      ctx.lineWidth = 1;
+      // Vertical synth grid lines
+      for (let x = 35; x < WORLD_WIDTH; x += 70) {
+        ctx.strokeStyle = x === 210 ? 'rgba(0, 245, 212, 0.14)' : 'rgba(157, 78, 221, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, this.height);
+        ctx.stroke();
+      }
+      // Scrolling horizontal neon scanlines
+      const step = 64;
+      const offset = ((-this.cameraY * 0.28) % step + step) % step;
+      ctx.strokeStyle = 'rgba(157, 78, 221, 0.13)';
+      for (let y = offset; y < this.height; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(WORLD_WIDTH, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (theme === 'prism') {
+      ctx.save();
+      const baseH = Math.floor(this.hueShift * 0.22) % 360;
+      for (let i = 0; i < 3; i++) {
+        const yCenter = this.height * (0.22 + i * 0.24) + Math.sin(this.time * 0.7 + i * 1.9) * 26;
+        const h1 = (baseH + i * 75) % 360;
+        const h2 = (h1 + 55) % 360;
+        const grad = ctx.createLinearGradient(0, yCenter - 70, WORLD_WIDTH, yCenter + 70);
+        grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        grad.addColorStop(0.35, `hsla(${h1}, 95%, 65%, 0.12)`);
+        grad.addColorStop(0.65, `hsla(${h2}, 95%, 65%, 0.12)`);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, yCenter - 44);
+        ctx.lineTo(WORLD_WIDTH, yCenter - 92);
+        ctx.lineTo(WORLD_WIDTH, yCenter + 44);
+        ctx.lineTo(0, yCenter + 92);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (theme === 'eclipse') {
+      const cx = WORLD_WIDTH * 0.5;
+      const cy = this.height * 0.28;
+      ctx.save();
+      // Ambient deep black-hole vortex in the sky
+      const halo = ctx.createRadialGradient(cx, cy, 18, cx, cy, 145);
+      halo.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+      halo.addColorStop(0.32, 'rgba(244, 63, 94, 0.22)');
+      halo.addColorStop(0.6, 'rgba(168, 85, 247, 0.12)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 145, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Slowly rotating accretion arcs around the sky singularity
+      for (let i = 0; i < 3; i++) {
+        const r = 46 + i * 24;
+        const a0 = this.time * (0.45 - i * 0.1) + i * 2.1;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(244, 63, 94, 0.22)' : 'rgba(168, 85, 247, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, a0, a0 + 1.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   drawRing(ctx, ring, pal) {
+    const theme = this.getThemeId();
     const isCurrent = ring === this.currentRing;
     const isTarget = ring === this.targetRing;
+    const prismHue = Math.floor(this.hueShift * 0.45 + ring.index * 48) % 360;
     const primary =
       ring.kind === 'boss'
         ? '#ff4d6d'
@@ -1456,9 +1584,11 @@ export class OrbitGame {
             ? '#c77dff'
             : ring.isBonus
               ? '#ffd166'
-              : isTarget
-                ? pal.accent
-                : pal.ring;
+              : theme === 'prism'
+                ? `hsl(${prismHue}, 95%, 68%)`
+                : isTarget
+                  ? pal.accent
+                  : pal.ring;
 
     ctx.save();
     ctx.translate(ring.x, ring.y);
@@ -1505,15 +1635,102 @@ export class OrbitGame {
       ctx.globalAlpha = 1;
     }
 
-    // Planet body fill
-    const grad = ctx.createRadialGradient(-ring.radius * 0.3, -ring.radius * 0.3, 4, 0, 0, ring.radius);
-    grad.addColorStop(0, 'rgba(255,255,255,0.22)');
-    grad.addColorStop(0.55, 'rgba(15,23,48,0.88)');
-    grad.addColorStop(1, 'rgba(7,10,24,0.96)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
-    ctx.fill();
+    // Theme-specific Planet Body & Architectural Details
+    if (theme === 'eclipse') {
+      // Event Horizon Singularity planet: pitch-black void + tilted accretion disk
+      const voidGrad = ctx.createRadialGradient(0, 0, ring.radius * 0.35, 0, 0, ring.radius);
+      voidGrad.addColorStop(0, '#010104');
+      voidGrad.addColorStop(0.75, '#07020c');
+      voidGrad.addColorStop(1, 'rgba(244, 63, 94, 0.42)');
+      ctx.fillStyle = voidGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (typeof ctx.ellipse === 'function') {
+        ctx.save();
+        ctx.strokeStyle = isTarget ? 'rgba(244, 63, 94, 0.72)' : 'rgba(168, 85, 247, 0.48)';
+        ctx.lineWidth = isTarget ? 2.6 : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, ring.radius + 11, ring.radius * 0.34, 0.32, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (theme === 'cyber') {
+      // Cyber Hex Planet: dark tech core + rotating dashed outer collar + hexagon core
+      const cGrad = ctx.createRadialGradient(0, 0, 3, 0, 0, ring.radius);
+      cGrad.addColorStop(0, 'rgba(157, 78, 221, 0.28)');
+      cGrad.addColorStop(0.6, 'rgba(14, 7, 34, 0.94)');
+      cGrad.addColorStop(1, 'rgba(6, 3, 18, 0.98)');
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating outer cyber tech ring
+      ctx.save();
+      ctx.rotate(this.time * 0.9 * (ring.index % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = isTarget ? 'rgba(0, 245, 212, 0.6)' : 'rgba(157, 78, 221, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius + 5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner glowing hexagon
+      ctx.save();
+      ctx.rotate(-this.time * 0.55);
+      ctx.strokeStyle = primary;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.6;
+      const hexR = ring.radius * 0.56;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        const hx = Math.cos(a) * hexR;
+        const hy = Math.sin(a) * hexR;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    } else if (theme === 'prism') {
+      // Crystal Prism Planet: iridescent facet core + rotating 4-point diamond prism
+      const pGrad = ctx.createRadialGradient(-ring.radius * 0.28, -ring.radius * 0.28, 3, 0, 0, ring.radius);
+      pGrad.addColorStop(0, `hsla(${prismHue}, 95%, 82%, 0.36)`);
+      pGrad.addColorStop(0.58, 'rgba(18, 12, 42, 0.88)');
+      pGrad.addColorStop(1, 'rgba(8, 6, 22, 0.96)');
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.rotate(this.time * 0.75 + ring.index * 0.5);
+      ctx.strokeStyle = `hsla(${(prismHue + 45) % 360}, 95%, 75%, 0.65)`;
+      ctx.lineWidth = 1.5;
+      const dR = ring.radius * 0.68;
+      ctx.beginPath();
+      ctx.moveTo(0, -dR);
+      ctx.lineTo(dR, 0);
+      ctx.lineTo(0, dR);
+      ctx.lineTo(-dR, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Classic Cosmos Planet
+      const grad = ctx.createRadialGradient(-ring.radius * 0.3, -ring.radius * 0.3, 4, 0, 0, ring.radius);
+      grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+      grad.addColorStop(0.55, 'rgba(15,23,48,0.88)');
+      grad.addColorStop(1, 'rgba(7,10,24,0.96)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Glowing ring outline
     ctx.shadowColor = primary;
@@ -1526,7 +1743,7 @@ export class OrbitGame {
     ctx.shadowBlur = 0;
 
     // Bullseye center dot (shows where PERFECT zone is)
-    ctx.fillStyle = ring.isBonus ? '#ffd166' : isTarget ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.3)';
+    ctx.fillStyle = ring.isBonus ? '#ffd166' : isTarget ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.34)';
     ctx.beginPath();
     ctx.arc(0, 0, isTarget ? 5 : 3.5, 0, Math.PI * 2);
     ctx.fill();

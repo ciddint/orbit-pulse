@@ -35,7 +35,10 @@ class StorageService {
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
-      const unlocked = Array.isArray(parsed.unlockedSkins) ? [...new Set(parsed.unlockedSkins)] : ['plasma'];
+      const validOrbIds = new Set(['plasma', 'violet', 'prism', 'eclipse']);
+      const unlocked = Array.isArray(parsed.unlockedSkins)
+        ? [...new Set(parsed.unlockedSkins.filter((id) => validOrbIds.has(id)))]
+        : ['plasma'];
       if (!unlocked.includes('plasma')) unlocked.unshift('plasma');
       const equipped = unlocked.includes(parsed.equippedSkin) ? parsed.equippedSkin : 'plasma';
 

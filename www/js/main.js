@@ -293,7 +293,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const nextOrb = SKINS.find(
     (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > storage.data.highScore
   );
-  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= 18) {
+  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= Math.max(30, Math.round(nextOrb.unlockScore * 0.18))) {
     const rem = nextOrb.unlockScore - storage.data.highScore;
     txt.textContent = t('nearSkinScore')
       .replace('{n}', fmtScore(rem))
@@ -377,7 +377,7 @@ function openReviveOverlay({ score = 0 } = {}) {
     } else if (best >= 6 && best - score <= 10 && best - score >= 0) {
       hookEl.textContent = t('reviveHookBest').replace('{n}', fmtScore(Math.max(1, best - score)));
       hookEl.classList.remove('hidden');
-    } else if (nextOrb && nextOrb.unlockScore - score <= 10) {
+    } else if (nextOrb && nextOrb.unlockScore - score <= Math.max(25, Math.round(nextOrb.unlockScore * 0.15))) {
       hookEl.textContent = t('reviveHookSkin')
         .replace('{n}', fmtScore(nextOrb.unlockScore - score))
         .replace('{name}', nextOrb.name[lang] || nextOrb.name.tr);
@@ -432,6 +432,10 @@ function renderShop() {
     name.className = 'skin-name';
     name.textContent = skin.name[lang] || skin.name.tr;
 
+    const themeTag = document.createElement('div');
+    themeTag.className = 'skin-perk';
+    themeTag.textContent = (skin.themeLabel && (skin.themeLabel[lang] || skin.themeLabel.tr)) || '';
+
     const btn = document.createElement('button');
     if (equipped) {
       btn.className = 'skin-btn equipped';
@@ -446,30 +450,13 @@ function renderShop() {
         audio.playUi();
         renderShop();
       });
-    } else if (skin.adUnlockRequired) {
-      const prog = storage.data.skinAdProgress[skin.id] || 0;
-      btn.className = 'skin-btn buy';
-      btn.textContent = `AD ${prog}/${skin.adUnlockRequired}`;
-      btn.addEventListener('click', async () => {
-        const ok = await adService.showRewarded(`skin_${skin.id}`);
-        if (!ok) return;
-        const next = (storage.data.skinAdProgress[skin.id] || 0) + 1;
-        storage.data.skinAdProgress[skin.id] = next;
-        if (next >= skin.adUnlockRequired) {
-          storage.data.unlockedSkins.push(skin.id);
-          storage.data.equippedSkin = skin.id;
-          game.setSkin(skin.id);
-        }
-        storage.save();
-        renderShop();
-      });
     } else {
       btn.className = 'skin-btn locked';
       btn.disabled = true;
       btn.textContent = `🔒 ${t('unlockAtScore').replace('{n}', fmtScore(skin.unlockScore))}`;
     }
 
-    card.append(preview, name, btn);
+    card.append(preview, name, themeTag, btn);
     grid.appendChild(card);
   });
 }
