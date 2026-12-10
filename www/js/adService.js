@@ -37,8 +37,12 @@ export class AdService {
         await this.nativePlugin.initialize({
           initializeForTesting: ADMOB_CONFIG.testingMode
         });
-        await this.showBanner();
-        this.preloadInterstitial();
+        if (ADMOB_CONFIG.caps.enableBanner !== false) {
+          await this.showBanner();
+        }
+        if (ADMOB_CONFIG.caps.enableInterstitial) {
+          this.preloadInterstitial();
+        }
         this.preloadRewarded();
       } catch (err) {
         console.warn('[AdService] Native AdMob init fallback:', err);
@@ -104,10 +108,14 @@ export class AdService {
     }
   }
 
-  // Smart interstitial frequency capping to protect player retention
+  // Smart interstitial frequency capping (disabled for v1.0 launch when enableInterstitial is false)
   async maybeShowInterstitial({ rewardedUsedInRun = false, score = 0, totalGames = 0 } = {}) {
-    const tel = storage.data.adTelemetry;
     const caps = ADMOB_CONFIG.caps;
+    if (!caps.enableInterstitial) {
+      return false;
+    }
+
+    const tel = storage.data.adTelemetry;
     tel.gamesSinceInterstitial += 1;
     storage.save();
 

@@ -221,7 +221,6 @@ function applyI18n() {
     if (key) el.textContent = t(key);
   });
 
-  updateStartShieldButton();
   updateLeagueBadge();
   updateChallengeBanner();
   renderShop();
@@ -262,16 +261,7 @@ function updateChallengeBanner() {
 
 function updateGlobalCounters() {
   $('menu-best').textContent = fmtScore(storage.data.highScore);
-  updateStartShieldButton();
   updateLeagueBadge();
-}
-
-function updateStartShieldButton() {
-  const btn = $('btn-start-shield');
-  const lbl = $('start-shield-label');
-  const armed = Boolean(storage.data.pendingStartShield);
-  btn.classList.toggle('armed', armed);
-  lbl.textContent = armed ? t('shieldReady') : t('startShield');
 }
 
 function renderNearGoal({ score, isNewBest, prevBest }) {
@@ -338,10 +328,6 @@ function updateMuteButtons() {
 function startRun() {
   audio.unlock();
   audio.playUi();
-  const useShield = Boolean(storage.data.pendingStartShield);
-  storage.data.pendingStartShield = false;
-  storage.save();
-  updateStartShieldButton();
 
   $('screen-menu').classList.add('hidden');
   $('screen-gameover').classList.add('hidden');
@@ -351,7 +337,7 @@ function startRun() {
 
   game.setSkin(storage.data.equippedSkin);
   game.startNewRun({
-    startShield: useShield,
+    startShield: false,
     bestScore: storage.data.highScore,
     challengeScore: activeChallengeScore
   });
@@ -546,14 +532,17 @@ function renderRevenueModal() {
   $('proj-dau-val').textContent = dau.toLocaleString('tr-TR');
 
   const ecpm = est.ecpm;
+  const interPerUser = ADMOB_CONFIG.caps.enableInterstitial ? 2.2 : 0;
   const dailyPerUserUSD =
     (10 / 1000) * ecpm.banner +
-    (2.2 / 1000) * ecpm.interstitial +
+    (interPerUser / 1000) * ecpm.interstitial +
     (1.8 / 1000) * ecpm.rewarded;
   const monthlyUSD = dau * dailyPerUserUSD * 30;
 
   $('proj-monthly-usd').textContent = `$${Math.round(monthlyUSD).toLocaleString('en-US')}`;
-  $('proj-ecpm-info').innerHTML = `eCPM (${region})<br>Rew: $${ecpm.rewarded} • Int: $${ecpm.interstitial}`;
+  $('proj-ecpm-info').innerHTML = ADMOB_CONFIG.caps.enableInterstitial
+    ? `eCPM (${region})<br>Rew: $${ecpm.rewarded} • Int: $${ecpm.interstitial}`
+    : `eCPM (${region})<br>Banner: $${ecpm.banner} • Rew: $${ecpm.rewarded}`;
 }
 
 // Event Bindings
@@ -633,19 +622,6 @@ function bindEvents() {
   };
   $('btn-mute').addEventListener('click', toggleMute);
   $('btn-hud-mute').addEventListener('click', toggleMute);
-
-  // Rewarded Ad: Start with Shield
-  $('btn-start-shield').addEventListener('click', async () => {
-    if (storage.data.pendingStartShield) return;
-    audio.playUi();
-    const ok = await adService.showRewarded('start_shield');
-    if (ok) {
-      storage.data.pendingStartShield = true;
-      storage.save();
-      updateStartShieldButton();
-      showToast(t('shieldReady'));
-    }
-  });
 
   // Share Challenge Link
   $('btn-share-challenge').addEventListener('click', async () => {

@@ -15,6 +15,8 @@ export const ADMOB_CONFIG = {
     rewardedId: 'ca-app-pub-3940256099942544/1712485313'
   },
   caps: {
+    enableBanner: true,
+    enableInterstitial: false, // Disabled for v1.0 launch: zero forced full-screen ads!
     minGamesBetweenInterstitial: 3,
     minSecondsBetweenInterstitial: 45,
     minTotalGamesBeforeInterstitial: 5,
@@ -107,8 +109,7 @@ export const SKINS = [
   {
     id: 'eclipse',
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
-    unlockScore: null,
-    adUnlockRequired: 5,
+    unlockScore: 450,
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
