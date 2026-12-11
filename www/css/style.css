@@ -381,19 +381,6 @@ button:active {
   margin-bottom: 10px;
 }
 
-.challenge-banner {
-  display: inline-block;
-  margin: 0 auto 10px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  background: rgba(255, 60, 172, 0.2);
-  border: 1px solid rgba(255, 60, 172, 0.65);
-  color: #ff99d6;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-}
-
 .game-title {
   margin: 0;
   font-size: 46px;
@@ -918,23 +905,8 @@ button:active {
   gap: 8px;
 }
 
-.row-3 {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.row-3 .btn-secondary {
-  padding: 10px 6px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.challenge-btn {
-  border-color: rgba(255, 60, 172, 0.45);
-  background: rgba(255, 60, 172, 0.14);
-  color: #ffb3e0;
+.row-2 .btn-secondary {
+  flex: 1;
 }
 
 .near-goal-box {
@@ -1460,4 +1432,8 @@ button:active {
   font-weight: 700;
   color: var(--muted);
   flex-shrink: 0;
+}
+
+#banner-slot.native-banner > * {
+  display: none;
 }

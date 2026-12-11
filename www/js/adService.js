@@ -1,7 +1,7 @@
 // Unified AdMob Service: Native Capacitor @capacitor-community/admob + Browser Ad Simulator
 
-import { ADMOB_CONFIG, I18N } from './config.js?v=11';
-import { storage } from './storage.js?v=11';
+import { ADMOB_CONFIG, I18N } from './config.js?v=12';
+import { storage } from './storage.js?v=12';
 
 function getPlatformIds() {
   const ua = navigator.userAgent || '';
@@ -33,6 +33,7 @@ export class AdService {
     if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins?.AdMob) {
       this.nativePlugin = cap.Plugins.AdMob;
       this.isNative = true;
+      document.getElementById('banner-slot')?.classList.add('native-banner');
       try {
         await this.nativePlugin.initialize({
           initializeForTesting: ADMOB_CONFIG.testingMode

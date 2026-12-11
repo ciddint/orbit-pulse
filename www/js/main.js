@@ -3,11 +3,11 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=11';
-import { storage } from './storage.js?v=11';
-import { SoundEngine } from './audio.js?v=11';
-import { AdService } from './adService.js?v=11';
-import { OrbitGame } from './game.js?v=11';
+} from './config.js?v=12';
+import { storage } from './storage.js?v=12';
+import { SoundEngine } from './audio.js?v=12';
+import { AdService } from './adService.js?v=12';
+import { OrbitGame } from './game.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,7 +15,6 @@ const audio = new SoundEngine(storage.data.muted, storage.data.musicMuted);
 
 let reviveInterval = null;
 let toastTimer = null;
-let activeChallengeScore = 0;
 let displayedHudScore = 0;
 let targetHudScore = 0;
 let scoreRollRaf = null;
@@ -54,16 +53,6 @@ function animateHudScoreTo(nextScore) {
     scoreRollRaf = requestAnimationFrame(step);
   };
   scoreRollRaf = requestAnimationFrame(step);
-}
-
-try {
-  const params = new URLSearchParams(window.location.search);
-  const ch = Number(params.get('challenge') || 0);
-  if (Number.isFinite(ch) && ch >= 3 && ch <= 9999) {
-    activeChallengeScore = Math.floor(ch);
-  }
-} catch {
-  // Ignore URL parse issues
 }
 
 function getLang() {
@@ -213,20 +202,8 @@ function applyI18n() {
     if (key) el.textContent = t(key);
   });
 
-  updateChallengeBanner();
   renderShop();
   renderPrivacyModal();
-}
-
-function updateChallengeBanner() {
-  const el = $('challenge-banner');
-  if (!el) return;
-  if (activeChallengeScore > 0) {
-    el.textContent = t('challengeBanner').replace('{n}', fmtScore(activeChallengeScore));
-    el.classList.remove('hidden');
-  } else {
-    el.classList.add('hidden');
-  }
 }
 
 function updateGlobalCounters() {
@@ -240,16 +217,7 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   if (!box || !txt || !fill) return;
   const lang = getLang();
 
-  // Priority 1: Close to active challenge
-  if (activeChallengeScore > 0 && score < activeChallengeScore && activeChallengeScore - score <= 12) {
-    const rem = activeChallengeScore - score;
-    txt.textContent = t('nearChallenge').replace('{n}', fmtScore(rem));
-    fill.style.width = `${Math.min(96, Math.round((score / activeChallengeScore) * 100))}%`;
-    box.classList.remove('hidden');
-    return;
-  }
-
-  // Priority 2: Close to beating High Score
+  // Priority 1: Close to beating High Score
   if (!isNewBest && prevBest >= 6 && prevBest - score > 0 && prevBest - score <= 12) {
     const rem = prevBest - score;
     txt.textContent = t('nearBest').replace('{n}', fmtScore(rem));
@@ -308,8 +276,7 @@ function startRun() {
   game.setSkin(storage.data.equippedSkin);
   game.startNewRun({
     startShield: false,
-    bestScore: storage.data.highScore,
-    challengeScore: activeChallengeScore
+    bestScore: storage.data.highScore
   });
 }
 
@@ -532,31 +499,6 @@ function bindEvents() {
   };
   if ($('btn-music')) $('btn-music').addEventListener('click', toggleMusic);
   if ($('btn-hud-music')) $('btn-hud-music').addEventListener('click', toggleMusic);
-
-  // Share Challenge Link
-  $('btn-share-challenge').addEventListener('click', async () => {
-    const best = Math.max(10, storage.data.highScore || 15);
-    const url = `https://ciddint.github.io/orbit-pulse/?challenge=${best}`;
-    audio.playUi();
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Orbit Pulse', text: t('challengeBanner').replace('{n}', best), url });
-        return;
-      }
-    } catch {
-      // User cancelled share or unsupported, fallback to clipboard
-    }
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(url);
-        showToast(t('challengeCopied'));
-        return;
-      }
-    } catch {
-      // Fallback below
-    }
-    window.prompt('Challenge Link:', url);
-  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

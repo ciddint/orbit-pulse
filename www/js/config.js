@@ -58,7 +58,7 @@ export const SKINS = [
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
     theme: 'cyber',
     themeLabel: { tr: '🪐 Neon Halkalı Gezegenler & Synthwave', en: '🪐 Neon Ringed Planets & Synthwave' },
-    unlockScore: 0, // Release target: 350 (unlocked for web testing)
+    unlockScore: 350,
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -69,7 +69,7 @@ export const SKINS = [
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
     theme: 'prism',
     themeLabel: { tr: '✨ İnci Gezegenler & Prizma Nebulası', en: '✨ Pearl Planets & Prism Nebula' },
-    unlockScore: 0, // Release target: 600 (unlocked for web testing)
+    unlockScore: 600,
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -81,7 +81,7 @@ export const SKINS = [
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
     theme: 'eclipse',
     themeLabel: { tr: '🕳 Olay Ufku & Kara Delik Gezegenler', en: '🕳 Event Horizon & Singularity Planets' },
-    unlockScore: 0, // Release target: 1500 (unlocked for web testing)
+    unlockScore: 1500,
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
@@ -166,12 +166,6 @@ export const I18N = {
     bossShattered: '👑 ÇEKİRDEK PARÇALANDI!',
     gravityRing: 'ÇEKİM',
     recordLine: '👑 REKOR',
-    challengeLine: '⚔️ HEDEF',
-    challengeCleared: '🏆 MEYDAN OKUMA TAMAM!',
-    challengeBanner: '⚔️ MEYDAN OKUMA: {n} SKORU GEÇ!',
-    challengeBtn: '⚔️ MEYDAN OKU',
-    challengeCopied: 'Meydan okuma linki kopyalandı!',
-    nearChallenge: '⚔️ Meydan okumaya sadece {n} puan kaldı!',
     nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
     nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!'
   },
@@ -251,12 +245,6 @@ export const I18N = {
     bossShattered: '👑 CORE SHATTERED!',
     gravityRing: 'GRAVITY',
     recordLine: '👑 BEST',
-    challengeLine: '⚔️ TARGET',
-    challengeCleared: '🏆 CHALLENGE CLEARED!',
-    challengeBanner: '⚔️ CHALLENGE: BEAT SCORE {n}!',
-    challengeBtn: '⚔️ CHALLENGE',
-    challengeCopied: 'Challenge link copied!',
-    nearChallenge: '⚔️ Only {n} pts away from winning the Challenge!',
     nearBest: '🔥 Only {n} pts away from a New Best!',
     nearSkinScore: '✨ Only {n} pts away from {name}!'
   }

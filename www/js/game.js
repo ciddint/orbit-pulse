@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=11';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=12';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -61,8 +61,6 @@ export class OrbitGame {
     this.postReviveGraceRings = 0;
     this.bestScoreToBeat = 0;
     this.bestBeatenInRun = false;
-    this.challengeTarget = 0;
-    this.challengeBeatenInRun = false;
     this.nearMissPending = false;
     this.sparkStreakInFlight = 0;
     this.feverRainTimer = 0;
@@ -247,7 +245,7 @@ export class OrbitGame {
     this.targetCameraY = this.cameraY;
   }
 
-  startNewRun({ startShield = false, bestScore = 0, challengeScore = 0 } = {}) {
+  startNewRun({ startShield = false, bestScore = 0 } = {}) {
     this.score = 0;
     this.ringsCaptured = 0;
     this.perfectsInRun = 0;
@@ -263,8 +261,6 @@ export class OrbitGame {
     this.postReviveGraceRings = 0;
     this.bestScoreToBeat = bestScore >= 6 ? bestScore : 0;
     this.bestBeatenInRun = false;
-    this.challengeTarget = challengeScore > 0 ? challengeScore : 0;
-    this.challengeBeatenInRun = false;
     this.nearMissPending = false;
     this.sparkStreakInFlight = 0;
     this.warpStepsLeft = 0;
@@ -1075,17 +1071,11 @@ export class OrbitGame {
     ring.captured = true;
     this.currentRing = ring;
 
-    // Best score & challenge milestones celebration
+    // Best score milestone celebration
     if (this.bestScoreToBeat > 0 && !this.bestBeatenInRun && this.score > this.bestScoreToBeat) {
       this.bestBeatenInRun = true;
       this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 115);
       this.addPopup(ring.x, ring.y - 90, `👑 ${this.t('newBest')}`, '#ffd166', 1.14);
-      this.audio.playReward();
-    }
-    if (this.challengeTarget > 0 && !this.challengeBeatenInRun && this.score >= this.challengeTarget) {
-      this.challengeBeatenInRun = true;
-      this.spawnShockwave(ring.x, ring.y, '#ff3cac', ring.radius + 120);
-      this.addPopup(ring.x, ring.y - 96, this.t('challengeCleared'), '#ff3cac', 1.12);
       this.audio.playReward();
     }
 
@@ -1321,7 +1311,7 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Record & Challenge horizon lines in world space
+    // Record horizon line in world space
     if (this.state !== 'MENU' && this.targetRing) {
       if (this.bestScoreToBeat > 0 && !this.bestBeatenInRun && this.bestScoreToBeat - this.score <= 8) {
         const ly = this.targetRing.y - this.targetRing.radius - 24;
@@ -1330,15 +1320,6 @@ export class OrbitGame {
           ly,
           '#ffd166',
           `${this.t('recordLine')}: ${this.bestScoreToBeat} (-${Math.max(1, this.bestScoreToBeat - this.score)})`
-        );
-      }
-      if (this.challengeTarget > 0 && !this.challengeBeatenInRun && this.challengeTarget - this.score <= 10) {
-        const ly = this.targetRing.y - this.targetRing.radius - 42;
-        this.drawHorizonLine(
-          ctx,
-          ly,
-          '#ff3cac',
-          `${this.t('challengeLine')}: ${this.challengeTarget} (-${Math.max(1, this.challengeTarget - this.score)})`
         );
       }
     }
