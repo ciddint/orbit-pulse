@@ -8,8 +8,8 @@ const MUSIC_TRACKS = {
   cosmos: {
     bpm: 104,
     padWave: 'sawtooth',
-    padBaseCut: 720,
-    padFeverCut: 2200,
+    padBaseCut: 540,
+    padFeverCut: 980,
     rollingBass: false,
     bellArp: false,
     darkMode: false,
@@ -23,8 +23,8 @@ const MUSIC_TRACKS = {
   cyber: {
     bpm: 114,
     padWave: 'sawtooth',
-    padBaseCut: 800,
-    padFeverCut: 2400,
+    padBaseCut: 580,
+    padFeverCut: 1080,
     rollingBass: true,
     bellArp: false,
     darkMode: false,
@@ -38,8 +38,8 @@ const MUSIC_TRACKS = {
   prism: {
     bpm: 98,
     padWave: 'triangle',
-    padBaseCut: 950,
-    padFeverCut: 2600,
+    padBaseCut: 650,
+    padFeverCut: 1150,
     rollingBass: false,
     bellArp: true,
     darkMode: false,
@@ -53,8 +53,8 @@ const MUSIC_TRACKS = {
   eclipse: {
     bpm: 100,
     padWave: 'sawtooth',
-    padBaseCut: 540,
-    padFeverCut: 1950,
+    padBaseCut: 440,
+    padFeverCut: 880,
     rollingBass: false,
     bellArp: false,
     darkMode: true,
@@ -75,7 +75,6 @@ export class SoundEngine {
     this.ctx = null;
     this.musicBus = null;
     this.delayBus = null;
-    this.noiseBuf = null;
     this.pulseTimer = null;
     this.pulseStep = 0;
     this.pulseState = { score: 0, combo: 0, fever: false };
@@ -121,34 +120,36 @@ export class SoundEngine {
     if (!this.musicBus) {
       const now = this.ctx.currentTime;
       this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.23, now);
-      this.musicBus.connect(this.ctx.destination);
+      this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.15, now);
+
+      if (typeof this.ctx.createDynamicsCompressor === 'function') {
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-18, now);
+        comp.knee.setValueAtTime(18, now);
+        comp.ratio.setValueAtTime(6, now);
+        comp.attack.setValueAtTime(0.01, now);
+        comp.release.setValueAtTime(0.2, now);
+        this.musicBus.connect(comp);
+        comp.connect(this.ctx.destination);
+      } else {
+        this.musicBus.connect(this.ctx.destination);
+      }
 
       this.delayBus = this.ctx.createDelay(1.0);
       this.delayBus.delayTime.setValueAtTime(0.34, now);
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(1800, now);
+      lp.frequency.setValueAtTime(1200, now);
       const fb = this.ctx.createGain();
-      fb.gain.setValueAtTime(0.36, now);
+      fb.gain.setValueAtTime(0.24, now);
       const wet = this.ctx.createGain();
-      wet.gain.setValueAtTime(0.28, now);
+      wet.gain.setValueAtTime(0.18, now);
 
       this.delayBus.connect(lp);
       lp.connect(fb);
       fb.connect(this.delayBus);
       lp.connect(wet);
       wet.connect(this.musicBus);
-    }
-
-    if (!this.noiseBuf) {
-      const len = Math.max(1, Math.floor((this.ctx.sampleRate || 44100) * 0.06));
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate || 44100);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-      this.noiseBuf = buf;
     }
     return true;
   }
@@ -273,14 +274,14 @@ export class SoundEngine {
     this.pulseState = { score, combo, fever };
   }
 
-  triggerMusicKick(now, punch = 0.24) {
+  triggerMusicKick(now, punch = 0.09) {
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(132, now);
-    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    osc.frequency.setValueAtTime(78, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.14);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(punch, now + 0.008);
+    g.gain.linearRampToValueAtTime(punch, now + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
     osc.connect(g);
     g.connect(this.musicBus);
@@ -288,39 +289,23 @@ export class SoundEngine {
     osc.stop(now + 0.22);
   }
 
-  triggerMusicHat(now, gainVal = 0.045) {
-    if (!this.noiseBuf) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuf;
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.setValueAtTime(6500, now);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(gainVal, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-    src.connect(hp);
-    hp.connect(g);
-    g.connect(this.musicBus);
-    src.start(now);
-    src.stop(now + 0.05);
-  }
-
   triggerMusicPad(now, dur, track, chord, energy) {
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
     const cut = track.padBaseCut + (track.padFeverCut - track.padBaseCut) * energy;
     lp.frequency.setValueAtTime(cut, now);
-    lp.Q.setValueAtTime(1.15, now);
+    lp.Q.setValueAtTime(0.9, now);
 
     const g = this.ctx.createGain();
+    const peakGain = 0.056 - energy * 0.012;
+    const susGain = 0.05 - energy * 0.01;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.072, now + 0.24);
-    g.gain.setValueAtTime(0.066, Math.max(now + 0.26, now + dur - 0.24));
+    g.gain.linearRampToValueAtTime(peakGain, now + 0.28);
+    g.gain.setValueAtTime(susGain, Math.max(now + 0.3, now + dur - 0.26));
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.14);
 
     lp.connect(g);
     g.connect(this.musicBus);
-    g.connect(this.delayBus);
 
     for (let i = 0; i < chord.notes.length; i++) {
       const hz = m2f(chord.notes[i]);
@@ -341,15 +326,12 @@ export class SoundEngine {
     const osc = this.ctx.createOscillator();
     const lp = this.ctx.createBiquadFilter();
     const g = this.ctx.createGain();
-    osc.type = rolling ? 'sawtooth' : 'triangle';
+    osc.type = 'triangle';
     osc.frequency.setValueAtTime(m2f(midi), now);
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(rolling ? (isFever ? 1300 : 820) : 340, now);
-    if (rolling) {
-      lp.frequency.exponentialRampToValueAtTime(180, now + dur * 0.9);
-    }
+    lp.frequency.setValueAtTime(rolling ? (isFever ? 560 : 420) : 320, now);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(rolling ? 0.18 : 0.2, now + 0.015);
+    g.gain.linearRampToValueAtTime(rolling ? 0.12 : 0.14, now + 0.018);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(lp);
     lp.connect(g);
@@ -362,15 +344,15 @@ export class SoundEngine {
     const osc = this.ctx.createOscillator();
     const lp = this.ctx.createBiquadFilter();
     const g = this.ctx.createGain();
-    osc.type = track.bellArp ? 'sine' : 'sawtooth';
+    osc.type = track.bellArp ? 'sine' : 'triangle';
     osc.frequency.setValueAtTime(m2f(midi), now);
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(1150 + energy * 2250, now);
+    lp.frequency.setValueAtTime(900 + energy * 550, now);
     const amp = track.bellArp
-      ? (isFever ? 0.12 : 0.06)
-      : (0.028 + energy * 0.082);
+      ? (isFever ? 0.068 : 0.038)
+      : (0.024 + energy * 0.044);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(amp, now + 0.01);
+    g.gain.linearRampToValueAtTime(amp, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(lp);
     lp.connect(g);
@@ -387,7 +369,7 @@ export class SoundEngine {
 
     const nowOpen = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(nowOpen);
-    this.musicBus.gain.setTargetAtTime(0.23, nowOpen, 0.04);
+    this.musicBus.gain.setTargetAtTime(0.15, nowOpen, 0.04);
     this.pulseStep = 0;
 
     const scheduleNext = () => {
@@ -410,7 +392,6 @@ export class SoundEngine {
       const isFever = Boolean(fever || combo >= 5);
       const comboLift = Math.min(1, Math.max(0, (combo - 1) / 4));
       const energy = isFever ? 1 : comboLift;
-      this.musicBus.gain.setTargetAtTime(isFever ? 0.28 : 0.23, now, 0.12);
 
       const barIdx = Math.floor(this.pulseStep / 16) % track.chords.length;
       const s = this.pulseStep % 16;
@@ -429,16 +410,8 @@ export class SoundEngine {
         this.triggerMusicBass(now, stepSec * 0.92, chord.bass + oct, true, isFever);
       }
 
-      if (track.darkMode) {
-        if (s % (isFever ? 4 : 8) === 0) {
-          this.triggerMusicKick(now, isFever ? 0.26 : 0.2);
-        }
-      } else if (s % 4 === 0) {
-        this.triggerMusicKick(now, isFever ? 0.24 : 0.16);
-      }
-
-      if ((isFever && s % 2 === 0) || (track.rollingBass && s % 2 === 1)) {
-        this.triggerMusicHat(now, isFever ? 0.055 : 0.022);
+      if (isFever ? s % 4 === 0 : (s === 0 || s === 8)) {
+        this.triggerMusicKick(now, isFever ? 0.11 : 0.085);
       }
 
       if (isFever || combo >= 2 || (track.bellArp && s % 2 === 0)) {

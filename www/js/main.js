@@ -4,11 +4,11 @@ import {
   ADMOB_CONFIG,
   I18N,
   SKINS
-} from './config.js?v=8';
-import { storage } from './storage.js?v=8';
-import { SoundEngine } from './audio.js?v=8';
-import { AdService } from './adService.js?v=8';
-import { OrbitGame } from './game.js?v=8';
+} from './config.js?v=9';
+import { storage } from './storage.js?v=9';
+import { SoundEngine } from './audio.js?v=9';
+import { AdService } from './adService.js?v=9';
+import { OrbitGame } from './game.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 
