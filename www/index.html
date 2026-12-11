@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="./assets/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icon-512.png" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="stylesheet" href="./css/style.css?v=10" />
+    <link rel="stylesheet" href="./css/style.css?v=11" />
   </head>
   <body>
     <div id="app-shell">
@@ -47,7 +47,6 @@
             <div class="hud-spacer"></div>
             <div class="top-actions">
               <button id="btn-lang" class="pill-btn">TR</button>
-              <button id="btn-revenue" class="icon-btn" title="Ad Revenue">📊</button>
               <button id="btn-music" class="icon-btn" aria-label="Music" title="Müzik">🎵</button>
               <button id="btn-mute" class="icon-btn" aria-label="Sound">🔊</button>
             </div>
@@ -76,7 +75,7 @@
             </button>
           </div>
 
-          <a class="privacy-link" href="./privacy.html" target="_blank" rel="noopener" data-i18n="privacyLink">Gizlilik Politikası</a>
+          <button id="btn-open-privacy" class="privacy-link" type="button" data-i18n="privacyLink">Gizlilik Politikası</button>
         </div>
 
         <!-- High-Tension Second Chance Revive Overlay -->
@@ -145,57 +144,14 @@
           </div>
         </div>
 
-        <!-- Creator Ad Revenue Telemetry & Projector Modal -->
-        <div id="modal-revenue" class="overlay modal-backdrop hidden">
+        <!-- In-App Privacy Policy Modal -->
+        <div id="modal-privacy" class="overlay modal-backdrop hidden">
           <div class="glass-card sheet-card">
             <div class="sheet-header">
-              <h3 data-i18n="revenueTitle">REKLAM GELİR PANELİ</h3>
-              <button class="icon-btn small close-modal" data-close="modal-revenue">✕</button>
+              <h3 data-i18n="privacyTitle">GİZLİLİK POLİTİKASI</h3>
+              <button class="icon-btn small close-modal" data-close="modal-privacy">✕</button>
             </div>
-            <p class="muted small-txt" data-i18n="revenueDesc"></p>
-
-            <div class="region-tabs" id="region-tabs">
-              <button class="region-btn" data-region="TR">TR</button>
-              <button class="region-btn" data-region="EU">EU</button>
-              <button class="region-btn" data-region="US">US / Global</button>
-            </div>
-
-            <div class="telemetry-grid">
-              <div class="tel-box">
-                <span>Banner</span>
-                <strong id="tel-banner">0</strong>
-              </div>
-              <div class="tel-box">
-                <span>Interstitial</span>
-                <strong id="tel-inter">0</strong>
-              </div>
-              <div class="tel-box">
-                <span>Rewarded</span>
-                <strong id="tel-rewarded">0</strong>
-              </div>
-            </div>
-
-            <div class="rev-highlight">
-              <div class="rev-row">
-                <span data-i18n="revSessionEst">Test Oturumu Tahmini</span>
-                <strong id="tel-session-usd">$0.0000</strong>
-              </div>
-            </div>
-
-            <div class="projector-box">
-              <div class="proj-head">
-                <span data-i18n="revDauLabel">Günlük Aktif Oyuncu (DAU)</span>
-                <strong id="proj-dau-val">5.000</strong>
-              </div>
-              <input id="proj-dau-slider" type="range" min="500" max="50000" step="500" value="5000" />
-              <div class="proj-result">
-                <div>
-                  <small data-i18n="revMonthlyEst">Tahmini Aylık Gelir</small>
-                  <strong id="proj-monthly-usd">$0</strong>
-                </div>
-                <div class="proj-ecpm" id="proj-ecpm-info"></div>
-              </div>
-            </div>
+            <div id="privacy-body" class="privacy-body"></div>
           </div>
         </div>
 
@@ -224,6 +180,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/main.js?v=10"></script>
+    <script type="module" src="./js/main.js?v=11"></script>
   </body>
 </html>

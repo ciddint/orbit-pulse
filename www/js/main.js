@@ -1,14 +1,13 @@
 // Orbit Pulse — Pure Hyper-Casual App Controller, Orbs Gallery & Ad Monetization
 
 import {
-  ADMOB_CONFIG,
   I18N,
   SKINS
-} from './config.js?v=10';
-import { storage } from './storage.js?v=10';
-import { SoundEngine } from './audio.js?v=10';
-import { AdService } from './adService.js?v=10';
-import { OrbitGame } from './game.js?v=10';
+} from './config.js?v=11';
+import { storage } from './storage.js?v=11';
+import { SoundEngine } from './audio.js?v=11';
+import { AdService } from './adService.js?v=11';
+import { OrbitGame } from './game.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 
@@ -133,11 +132,6 @@ function openAdSimulator({ type, durationSeconds = 3 }) {
 
 const adService = new AdService({
   onSimulatorOpen: openAdSimulator,
-  onTelemetryChange: () => {
-    if (!$('modal-revenue').classList.contains('hidden')) {
-      renderRevenueModal();
-    }
-  },
   getLang
 });
 
@@ -221,7 +215,7 @@ function applyI18n() {
 
   updateChallengeBanner();
   renderShop();
-  renderRevenueModal();
+  renderPrivacyModal();
 }
 
 function updateChallengeBanner() {
@@ -437,36 +431,22 @@ function renderShop() {
   });
 }
 
-function renderRevenueModal() {
-  const tel = storage.data.adTelemetry;
-  const region = tel.ecpmRegion || 'US';
-
-  document.querySelectorAll('.region-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.region === region);
+function renderPrivacyModal() {
+  const body = $('privacy-body');
+  if (!body) return;
+  const lang = getLang();
+  const sections = (I18N[lang] && I18N[lang].privacySections) || I18N.tr.privacySections || [];
+  body.innerHTML = '';
+  sections.forEach((sec) => {
+    const box = document.createElement('div');
+    box.className = 'privacy-section';
+    const h = document.createElement('h4');
+    h.textContent = sec.h;
+    const p = document.createElement('p');
+    p.textContent = sec.p;
+    box.append(h, p);
+    body.appendChild(box);
   });
-
-  $('tel-banner').textContent = tel.bannerImpressions;
-  $('tel-inter').textContent = tel.interstitialImpressions;
-  $('tel-rewarded').textContent = tel.rewardedImpressions;
-
-  const est = adService.getEstimatedSessionRevenueUSD(region);
-  $('tel-session-usd').textContent = `$${est.total.toFixed(4)}`;
-
-  const dau = Number($('proj-dau-slider').value || 5000);
-  $('proj-dau-val').textContent = dau.toLocaleString('tr-TR');
-
-  const ecpm = est.ecpm;
-  const interPerUser = ADMOB_CONFIG.caps.enableInterstitial ? 2.2 : 0;
-  const dailyPerUserUSD =
-    (10 / 1000) * ecpm.banner +
-    (interPerUser / 1000) * ecpm.interstitial +
-    (1.8 / 1000) * ecpm.rewarded;
-  const monthlyUSD = dau * dailyPerUserUSD * 30;
-
-  $('proj-monthly-usd').textContent = `$${Math.round(monthlyUSD).toLocaleString('en-US')}`;
-  $('proj-ecpm-info').innerHTML = ADMOB_CONFIG.caps.enableInterstitial
-    ? `eCPM (${region})<br>Rew: $${ecpm.rewarded} • Int: $${ecpm.interstitial}`
-    : `eCPM (${region})<br>Banner: $${ecpm.banner} • Rew: $${ecpm.rewarded}`;
 }
 
 // Event Bindings
@@ -506,10 +486,10 @@ function bindEvents() {
   $('btn-go-shop').addEventListener('click', openOrbs);
   $('btn-open-shop').addEventListener('click', openOrbs);
 
-  $('btn-revenue').addEventListener('click', () => {
+  $('btn-open-privacy').addEventListener('click', () => {
     audio.playUi();
-    renderRevenueModal();
-    $('modal-revenue').classList.remove('hidden');
+    renderPrivacyModal();
+    $('modal-privacy').classList.remove('hidden');
   });
 
   document.querySelectorAll('.close-modal').forEach((btn) => {
@@ -603,17 +583,6 @@ function bindEvents() {
     $('screen-revive').classList.add('hidden');
     game.finishGameOver();
   });
-
-  // Revenue region tabs & DAU slider
-  document.querySelectorAll('.region-btn').forEach((b) => {
-    b.addEventListener('click', () => {
-      storage.data.adTelemetry.ecpmRegion = b.dataset.region;
-      storage.save();
-      renderRevenueModal();
-    });
-  });
-
-  $('proj-dau-slider').addEventListener('input', renderRevenueModal);
 }
 
 // Boot

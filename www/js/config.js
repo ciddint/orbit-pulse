@@ -116,8 +116,6 @@ export const I18N = {
     equip: 'SEÇ',
     unlockAtScore: 'SKOR {n}',
     newOrbUnlocked: '✨ YENİ KÜRE AÇILDI: {name}!',
-    revenueTitle: 'REKLAM GELİR PANELİ',
-    revenueDesc: 'Test sırasında üretilen reklam gösterimleri ve bölge bazlı tahmini AdMob geliri (1.000 gösterim / eCPM).',
     adSimTitle: 'ÖDÜLLÜ REKLAM (SİMÜLASYON)',
     adSimInterstitial: 'GEÇİŞ REKLAMI (SİMÜLASYON)',
     adSimBody: 'Android APK/AAB oluşturduğunda burada gerçek Google AdMob videosu oynayacak.',
@@ -126,9 +124,6 @@ export const I18N = {
     adSimReady: '✓ Hazır',
     adSimSkip: 'Kapat',
     adSimClaim: 'Ödülü Al',
-    revSessionEst: 'Test Oturumu Tahmini',
-    revDauLabel: 'Günlük Aktif Oyuncu (DAU)',
-    revMonthlyEst: 'Tahmini Aylık Gelir',
     bannerLabel: 'AdMob Banner Alanı (320×50) — Güvenli Alt Şerit',
     fever: 'FEVER MODU!',
     perfect: 'MÜKEMMEL!',
@@ -143,6 +138,25 @@ export const I18N = {
     shieldSaved: 'KALKAN KURTARDI!',
     shieldPicked: 'KALKAN KAZANILDI!',
     privacyLink: 'Gizlilik Politikası',
+    privacyTitle: 'GİZLİLİK POLİTİKASI',
+    privacySections: [
+      {
+        h: '1. Kişisel Veri Toplama',
+        p: 'Orbit Pulse hesap oluşturma veya giriş gerektirmez; adınız, e-posta adresiniz ya da kişisel iletişim bilgileriniz sunucularımızda toplanmaz ve saklanmaz.'
+      },
+      {
+        h: '2. Cihazda Yerel Depolama',
+        p: 'En yüksek skorunuz, açtığınız kozmik küreler, dil seçiminiz ile ses ve müzik tercihleriniz yalnızca cihazınızda (localStorage) tutulur.'
+      },
+      {
+        h: '3. Reklamlar (Google AdMob)',
+        p: 'Oyunu ücretsiz sunabilmek için mobil sürümde Google AdMob alt şerit (banner) ve isteğe bağlı ödüllü reklamlar kullanılır. AdMob; reklam sunumu ve dolandırıcılık önleme için cihaz reklam kimliği (Advertising ID) ve yaklaşık IP tabanlı konum gibi verileri işleyebilir. Cihaz ayarlarından (Ayarlar → Google → Reklamlar) reklam kişiselleştirmesini istediğiniz zaman kapatabilirsiniz.'
+      },
+      {
+        h: '4. Çocukların Gizliliği',
+        p: 'Oyun genel kitleye yöneliktir ve 13 yaş altındaki çocuklardan bilerek kişisel veri toplamaz.'
+      }
+    ],
     milestoneHit: 'HEDEF AŞILDI!',
     feverBanner: '🔥 FEVER 2x SKOR',
     lockNow: 'ŞİMDİ!',
@@ -187,8 +201,6 @@ export const I18N = {
     equip: 'EQUIP',
     unlockAtScore: 'SCORE {n}',
     newOrbUnlocked: '✨ NEW ORB UNLOCKED: {name}!',
-    revenueTitle: 'AD REVENUE TELEMETRY',
-    revenueDesc: 'Live ad impressions triggered during testing and estimated AdMob earnings by target market eCPM.',
     adSimTitle: 'REWARDED AD (SIMULATOR)',
     adSimInterstitial: 'INTERSTITIAL AD (SIMULATOR)',
     adSimBody: 'Once built with Capacitor for Android, real Google AdMob video ads will play here.',
@@ -197,9 +209,6 @@ export const I18N = {
     adSimReady: '✓ Ready',
     adSimSkip: 'Close',
     adSimClaim: 'Claim Reward',
-    revSessionEst: 'Estimated Session Revenue',
-    revDauLabel: 'Daily Active Users (DAU)',
-    revMonthlyEst: 'Projected Monthly Revenue',
     bannerLabel: 'AdMob Banner Slot (320×50) — Policy-Safe Zone',
     fever: 'FEVER MODE!',
     perfect: 'PERFECT!',
@@ -214,6 +223,25 @@ export const I18N = {
     shieldSaved: 'SHIELD SAVED!',
     shieldPicked: 'SHIELD PICKED!',
     privacyLink: 'Privacy Policy',
+    privacyTitle: 'PRIVACY POLICY',
+    privacySections: [
+      {
+        h: '1. No Account or Personal Data Collection',
+        p: 'Orbit Pulse does not require account registration and does not collect or store your name, email address, or personal contact details on our servers.'
+      },
+      {
+        h: '2. Local Device Storage',
+        p: 'Your high score, unlocked cosmic orbs, language preference, and sound & music settings are stored locally on your device via localStorage.'
+      },
+      {
+        h: '3. Advertising (Google AdMob)',
+        p: 'To keep Orbit Pulse free to play, the mobile app displays Google AdMob banner ads and optional rewarded ads. Google AdMob may process device identifiers (such as the Google Advertising ID), approximate IP-based location, and ad interaction metrics. You can limit ad personalization anytime in Android Settings (Settings → Google → Ads).'
+      },
+      {
+        h: '4. Children’s Privacy',
+        p: 'Orbit Pulse is intended for a general audience and does not knowingly collect personal information from children under 13.'
+      }
+    ],
     milestoneHit: 'MILESTONE!',
     feverBanner: '🔥 FEVER 2x SCORE',
     lockNow: 'LOCK!',

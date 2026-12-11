@@ -631,11 +631,14 @@ button:active {
 
 .privacy-link {
   display: block;
-  text-align: center;
-  margin-top: 8px;
+  background: none;
+  border: none;
+  padding: 4px 8px;
+  margin: 8px auto 0;
+  font-family: inherit;
   font-size: 11px;
-  color: rgba(148, 163, 184, 0.65);
-  text-decoration: none;
+  color: rgba(148, 163, 184, 0.7);
+  cursor: pointer;
 }
 
 .privacy-link:hover {
@@ -1341,121 +1344,36 @@ button:active {
   color: #181000;
 }
 
-/* Revenue telemetry panel */
-.region-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-bottom: 10px;
+/* In-App Privacy Policy */
+.privacy-body {
+  overflow-y: auto;
+  padding-right: 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 249, 215, 0.35) transparent;
 }
 
-.region-btn {
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--muted);
-  border-radius: 10px;
-  padding: 7px 6px;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.region-btn.active {
-  border-color: var(--cyan);
-  background: rgba(56, 249, 215, 0.14);
-  color: var(--cyan);
-}
-
-.telemetry-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.tel-box {
+.privacy-section {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 8px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tel-box span {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.tel-box strong {
-  font-size: 18px;
-}
-
-.rev-highlight {
-  background: rgba(56, 249, 215, 0.08);
-  border: 1px solid rgba(56, 249, 215, 0.25);
   border-radius: 12px;
   padding: 10px 12px;
-  margin-bottom: 12px;
-}
-
-.rev-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-}
-
-.rev-row strong {
-  color: var(--cyan);
-  font-size: 16px;
-}
-
-.projector-box {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 12px;
-}
-
-.proj-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  margin-bottom: 8px;
-}
-
-#proj-dau-slider {
-  width: 100%;
-  accent-color: var(--cyan);
   margin-bottom: 10px;
 }
 
-.proj-result {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 8px;
+.privacy-section h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cyan);
 }
 
-.proj-result small {
-  display: block;
-  font-size: 11px;
+.privacy-section p {
+  margin: 0;
   color: var(--muted);
-}
-
-.proj-result strong {
-  font-size: 24px;
-  color: var(--gold);
-}
-
-.proj-ecpm {
-  font-size: 10px;
-  color: var(--muted);
-  text-align: right;
-  line-height: 1.4;
+  font-size: 11.5px;
 }
 
 /* Ad Simulator */
