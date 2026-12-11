@@ -121,7 +121,7 @@ export class SoundEngine {
     if (!this.musicBus) {
       const now = this.ctx.currentTime;
       this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.62, now);
+      this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.23, now);
       this.musicBus.connect(this.ctx.destination);
 
       this.delayBus = this.ctx.createDelay(1.0);
@@ -314,8 +314,8 @@ export class SoundEngine {
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.095, now + 0.24);
-    g.gain.setValueAtTime(0.088, Math.max(now + 0.26, now + dur - 0.24));
+    g.gain.linearRampToValueAtTime(0.072, now + 0.24);
+    g.gain.setValueAtTime(0.066, Math.max(now + 0.26, now + dur - 0.24));
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.14);
 
     lp.connect(g);
@@ -387,7 +387,7 @@ export class SoundEngine {
 
     const nowOpen = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(nowOpen);
-    this.musicBus.gain.setTargetAtTime(0.62, nowOpen, 0.04);
+    this.musicBus.gain.setTargetAtTime(0.23, nowOpen, 0.04);
     this.pulseStep = 0;
 
     const scheduleNext = () => {
@@ -410,6 +410,7 @@ export class SoundEngine {
       const isFever = Boolean(fever || combo >= 5);
       const comboLift = Math.min(1, Math.max(0, (combo - 1) / 4));
       const energy = isFever ? 1 : comboLift;
+      this.musicBus.gain.setTargetAtTime(isFever ? 0.28 : 0.23, now, 0.12);
 
       const barIdx = Math.floor(this.pulseStep / 16) % track.chords.length;
       const s = this.pulseStep % 16;
@@ -430,10 +431,10 @@ export class SoundEngine {
 
       if (track.darkMode) {
         if (s % (isFever ? 4 : 8) === 0) {
-          this.triggerMusicKick(now, isFever ? 0.34 : 0.26);
+          this.triggerMusicKick(now, isFever ? 0.26 : 0.2);
         }
       } else if (s % 4 === 0) {
-        this.triggerMusicKick(now, isFever ? 0.31 : 0.2);
+        this.triggerMusicKick(now, isFever ? 0.24 : 0.16);
       }
 
       if ((isFever && s % 2 === 0) || (track.rollingBass && s % 2 === 1)) {

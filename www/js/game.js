@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=7';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=8';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
