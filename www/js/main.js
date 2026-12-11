@@ -6,11 +6,11 @@ import {
   LEAGUES,
   LEAGUE_RIVALS,
   SKINS
-} from './config.js';
-import { storage } from './storage.js';
-import { SoundEngine } from './audio.js';
-import { AdService } from './adService.js';
-import { OrbitGame } from './game.js';
+} from './config.js?v=4';
+import { storage } from './storage.js?v=4';
+import { SoundEngine } from './audio.js?v=4';
+import { AdService } from './adService.js?v=4';
+import { OrbitGame } from './game.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 
@@ -413,7 +413,7 @@ function renderShop() {
   const lang = getLang();
 
   SKINS.forEach((skin) => {
-    const unlocked = storage.data.unlockedSkins.includes(skin.id);
+    const unlocked = skin.unlockScore === 0 || storage.data.unlockedSkins.includes(skin.id);
     const equipped = storage.data.equippedSkin === skin.id;
 
     const card = document.createElement('div');
