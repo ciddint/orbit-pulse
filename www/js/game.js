@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=5';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=6';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -1279,6 +1279,7 @@ export class OrbitGame {
 
     // Parallax starfield
     const starBoost = this.feverTimer > 0 ? 1.45 : 1;
+    const starHueBase = this.hueShift * 0.3;
     for (const st of this.stars) {
       const sy =
         (((st.y - this.cameraY * st.depth + this.time * 12 * starBoost * st.depth) % (this.height + 60)) +
@@ -1286,7 +1287,13 @@ export class OrbitGame {
           (this.height + 60) -
         30;
       const tw = 0.65 + 0.35 * Math.sin(this.time * 2.5 + st.twinkle);
-      ctx.fillStyle = `rgba(255, 255, 255, ${(st.alpha * tw).toFixed(3)})`;
+      const alphaStr = (st.alpha * tw).toFixed(3);
+      if (theme === 'prism') {
+        const sh = Math.floor(starHueBase + st.twinkle * 60) % 360;
+        ctx.fillStyle = `hsla(${sh}, 95%, 84%, ${alphaStr})`;
+      } else {
+        ctx.fillStyle = `rgba(255, 255, 255, ${alphaStr})`;
+      }
       ctx.beginPath();
       ctx.arc(st.x, sy, st.r, 0, Math.PI * 2);
       ctx.fill();
@@ -1555,28 +1562,34 @@ export class OrbitGame {
     } else if (theme === 'prism') {
       ctx.save();
       const baseH = Math.floor(this.hueShift * 0.25) % 360;
-      // Flowing sinusoidal Aurora Borealis curtains
-      for (let i = 0; i < 3; i++) {
-        const yBase = this.height * (0.2 + i * 0.24) + Math.sin(this.time * 0.55 + i * 1.7) * 18;
-        const waveA = Math.sin(this.time * 0.75 + i * 2.1) * 34;
-        const waveB = Math.cos(this.time * 0.6 + i * 1.3) * 34;
-        const h1 = (baseH + i * 82) % 360;
-        const h2 = (h1 + 65) % 360;
-
-        const grad = ctx.createLinearGradient(0, yBase - 85, WORLD_WIDTH, yBase + 85);
-        grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-        grad.addColorStop(0.28, `hsla(${h1}, 95%, 68%, 0.13)`);
-        grad.addColorStop(0.68, `hsla(${h2}, 95%, 70%, 0.14)`);
+      // Seamless, feathered iridescent cosmic nebula clouds (zero stripes/edges)
+      const clouds = [
+        {
+          x: WORLD_WIDTH * 0.22 + Math.sin(this.time * 0.35) * 30,
+          y: this.height * 0.24 + Math.cos(this.time * 0.28) * 20,
+          r: 240,
+          hue: baseH
+        },
+        {
+          x: WORLD_WIDTH * 0.82 + Math.cos(this.time * 0.3) * 28,
+          y: this.height * 0.56 + Math.sin(this.time * 0.32) * 24,
+          r: 250,
+          hue: (baseH + 115) % 360
+        },
+        {
+          x: WORLD_WIDTH * 0.3 + Math.sin(this.time * 0.25 + 1.8) * 26,
+          y: this.height * 0.82,
+          r: 220,
+          hue: (baseH + 230) % 360
+        }
+      ];
+      for (const c of clouds) {
+        const grad = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+        grad.addColorStop(0, `hsla(${c.hue}, 95%, 68%, 0.13)`);
+        grad.addColorStop(0.5, `hsla(${(c.hue + 35) % 360}, 90%, 62%, 0.06)`);
         grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
         ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(0, yBase - 48 + waveA * 0.3);
-        ctx.quadraticCurveTo(WORLD_WIDTH * 0.5, yBase - 95 - waveA, WORLD_WIDTH, yBase - 42 + waveB * 0.4);
-        ctx.lineTo(WORLD_WIDTH, yBase + 46 + waveB * 0.4);
-        ctx.quadraticCurveTo(WORLD_WIDTH * 0.5, yBase + 85 - waveA, 0, yBase + 52 + waveA * 0.3);
-        ctx.closePath();
-        ctx.fill();
+        ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
       }
       ctx.restore();
     } else if (theme === 'eclipse') {

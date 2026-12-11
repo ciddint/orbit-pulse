@@ -68,7 +68,7 @@ export const SKINS = [
     id: 'prism',
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
     theme: 'prism',
-    themeLabel: { tr: '✨ İnci Prizma Gezegenler & Aurora', en: '✨ Iridescent Pearl Planets & Aurora' },
+    themeLabel: { tr: '✨ İnci Gezegenler & Prizma Nebulası', en: '✨ Pearl Planets & Prism Nebula' },
     unlockScore: 0, // Release target: 600 (unlocked for web testing)
     rainbow: true,
     color: '#ffffff',
