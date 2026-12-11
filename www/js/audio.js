@@ -272,6 +272,9 @@ export class SoundEngine {
 
   setPulseState({ score = 0, combo = 0, fever = false } = {}) {
     this.pulseState = { score, combo, fever };
+    if (this.musicBus && this.ctx && !this.musicMuted && this.pulseTimer) {
+      this.musicBus.gain.setTargetAtTime(fever ? 0.2 : 0.15, this.ctx.currentTime, 0.08);
+    }
   }
 
   triggerMusicKick(now, punch = 0.09) {
@@ -340,6 +343,24 @@ export class SoundEngine {
     osc.stop(now + dur + 0.02);
   }
 
+  triggerMusicGroove(now, midi, dur) {
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(m2f(midi), now);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1100, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.042, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.musicBus);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
   triggerMusicArp(now, dur, midi, track, energy, isFever) {
     const osc = this.ctx.createOscillator();
     const lp = this.ctx.createBiquadFilter();
@@ -347,12 +368,12 @@ export class SoundEngine {
     osc.type = track.bellArp ? 'sine' : 'triangle';
     osc.frequency.setValueAtTime(m2f(midi), now);
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(900 + energy * 550, now);
+    lp.frequency.setValueAtTime(isFever ? 1600 : 950, now);
     const amp = track.bellArp
-      ? (isFever ? 0.068 : 0.038)
-      : (0.024 + energy * 0.044);
+      ? (isFever ? 0.072 : 0.036)
+      : 0.068;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(amp, now + 0.015);
+    g.gain.linearRampToValueAtTime(amp, now + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     osc.connect(lp);
     lp.connect(g);
@@ -369,7 +390,7 @@ export class SoundEngine {
 
     const nowOpen = this.ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(nowOpen);
-    this.musicBus.gain.setTargetAtTime(0.15, nowOpen, 0.04);
+    this.musicBus.gain.setTargetAtTime(this.pulseState.fever ? 0.2 : 0.15, nowOpen, 0.04);
     this.pulseStep = 0;
 
     const scheduleNext = () => {
@@ -384,14 +405,14 @@ export class SoundEngine {
       }
 
       const track = MUSIC_TRACKS[this.theme] || MUSIC_TRACKS.cosmos;
-      const stepSec = (60 / track.bpm) / 4;
+      const { combo, fever } = this.pulseState;
+      const isFever = Boolean(fever);
+      const bpm = track.bpm * (isFever ? 1.1 : 1.0);
+      const stepSec = (60 / bpm) / 4;
       const now = this.ctx.currentTime + 0.02;
       this.delayBus.delayTime.setValueAtTime(stepSec * 3, now);
 
-      const { combo, fever } = this.pulseState;
-      const isFever = Boolean(fever || combo >= 5);
-      const comboLift = Math.min(1, Math.max(0, (combo - 1) / 4));
-      const energy = isFever ? 1 : comboLift;
+      const energy = isFever ? 1 : Math.min(0.35, combo * 0.08);
 
       const barIdx = Math.floor(this.pulseStep / 16) % track.chords.length;
       const s = this.pulseStep % 16;
@@ -411,12 +432,19 @@ export class SoundEngine {
       }
 
       if (isFever ? s % 4 === 0 : (s === 0 || s === 8)) {
-        this.triggerMusicKick(now, isFever ? 0.11 : 0.085);
+        this.triggerMusicKick(now, isFever ? 0.115 : 0.08);
       }
 
-      if (isFever || combo >= 2 || (track.bellArp && s % 2 === 0)) {
-        const note = chord.arp[s % chord.arp.length] + (isFever && track.darkMode ? 12 : 0);
-        this.triggerMusicArp(now, stepSec * (track.bellArp ? 1.8 : 0.9), note, track, energy, isFever);
+      if (isFever && s % 4 === 2) {
+        this.triggerMusicGroove(now, chord.notes[2] + 12, stepSec * 1.4);
+      }
+
+      if (isFever) {
+        const note = chord.arp[s % chord.arp.length] + 12;
+        this.triggerMusicArp(now, stepSec * (track.bellArp ? 1.7 : 0.9), note, track, energy, true);
+      } else if (track.bellArp && s % 4 === 0) {
+        const note = chord.arp[s % chord.arp.length];
+        this.triggerMusicArp(now, stepSec * 2.2, note, track, energy, false);
       }
 
       this.pulseTimer = setTimeout(scheduleNext, Math.round(stepSec * 1000));
