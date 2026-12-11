@@ -58,7 +58,7 @@ export const SKINS = [
     name: { tr: 'Siber Mor', en: 'Cyber Violet' },
     theme: 'cyber',
     themeLabel: { tr: '⚡ Siber Izgara & Altıgen Gezegenler', en: '⚡ Cyber Grid & Hex Planets' },
-    unlockScore: 350,
+    unlockScore: 0, // Release target: 350 (unlocked for web testing)
     color: '#9d4edd',
     core: '#f3e8ff',
     glow: 'rgba(157, 78, 221, 0.85)',
@@ -69,7 +69,7 @@ export const SKINS = [
     name: { tr: 'Prizma Gökkuşağı', en: 'Prism Rainbow' },
     theme: 'prism',
     themeLabel: { tr: '🌈 Aurora Gökyüzü & Kristal Gezegenler', en: '🌈 Aurora Sky & Crystal Planets' },
-    unlockScore: 600,
+    unlockScore: 0, // Release target: 600 (unlocked for web testing)
     rainbow: true,
     color: '#ffffff',
     core: '#ffffff',
@@ -81,7 +81,7 @@ export const SKINS = [
     name: { tr: 'Kara Delik', en: 'Void Eclipse' },
     theme: 'eclipse',
     themeLabel: { tr: '🕳 Olay Ufku & Kara Delik Gezegenler', en: '🕳 Event Horizon & Singularity Planets' },
-    unlockScore: 1500,
+    unlockScore: 0, // Release target: 1500 (unlocked for web testing)
     color: '#111827',
     core: '#f43f5e',
     glow: 'rgba(244, 63, 94, 0.95)',
