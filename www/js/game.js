@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=6';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=7';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -127,6 +127,9 @@ export class OrbitGame {
 
   setSkin(skinId) {
     this.skin = SKINS.find((s) => s.id === skinId) || SKINS[0];
+    if (this.audio && typeof this.audio.setTheme === 'function') {
+      this.audio.setTheme(this.getThemeId());
+    }
   }
 
   getFeverThreshold() {

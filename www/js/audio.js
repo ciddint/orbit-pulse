@@ -1,11 +1,81 @@
-// Zero-dependency procedural Web Audio API sound effects engine
+// Zero-dependency procedural Web Audio API sound effects & dynamic multi-theme music engine
 
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
 
+const m2f = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+
+const MUSIC_TRACKS = {
+  cosmos: {
+    bpm: 104,
+    padWave: 'sawtooth',
+    padBaseCut: 720,
+    padFeverCut: 2200,
+    rollingBass: false,
+    bellArp: false,
+    darkMode: false,
+    chords: [
+      { bass: 36, notes: [60, 63, 67, 70], arp: [60, 63, 67, 70, 74, 79, 74, 70] }, // Cm9
+      { bass: 32, notes: [56, 60, 63, 67], arp: [56, 60, 63, 67, 72, 75, 72, 67] }, // Abmaj7
+      { bass: 39, notes: [58, 63, 67, 70], arp: [63, 67, 70, 74, 79, 82, 79, 74] }, // Ebmaj7
+      { bass: 34, notes: [58, 62, 65, 69], arp: [58, 62, 65, 69, 74, 77, 74, 69] }  // Bb6
+    ]
+  },
+  cyber: {
+    bpm: 114,
+    padWave: 'sawtooth',
+    padBaseCut: 800,
+    padFeverCut: 2400,
+    rollingBass: true,
+    bellArp: false,
+    darkMode: false,
+    chords: [
+      { bass: 29, notes: [60, 65, 68, 72], arp: [65, 68, 72, 77, 80, 77, 72, 68] }, // Fm
+      { bass: 25, notes: [61, 65, 68, 73], arp: [61, 65, 68, 73, 77, 73, 68, 65] }, // Dbmaj7
+      { bass: 32, notes: [60, 63, 68, 72], arp: [63, 68, 72, 75, 80, 75, 72, 68] }, // Ab
+      { bass: 27, notes: [58, 63, 67, 70], arp: [63, 67, 70, 75, 79, 75, 70, 67] }  // Eb
+    ]
+  },
+  prism: {
+    bpm: 98,
+    padWave: 'triangle',
+    padBaseCut: 950,
+    padFeverCut: 2600,
+    rollingBass: false,
+    bellArp: true,
+    darkMode: false,
+    chords: [
+      { bass: 41, notes: [60, 64, 67, 69], arp: [72, 76, 79, 81, 84, 88, 84, 79] }, // Fmaj9
+      { bass: 40, notes: [59, 62, 67, 71], arp: [71, 74, 79, 83, 86, 83, 79, 74] }, // Em7
+      { bass: 38, notes: [57, 60, 64, 69], arp: [69, 72, 76, 81, 84, 81, 76, 72] }, // Dm9
+      { bass: 36, notes: [60, 64, 67, 71], arp: [67, 71, 74, 79, 83, 86, 83, 79] }  // Cmaj9
+    ]
+  },
+  eclipse: {
+    bpm: 100,
+    padWave: 'sawtooth',
+    padBaseCut: 540,
+    padFeverCut: 1950,
+    rollingBass: false,
+    bellArp: false,
+    darkMode: true,
+    chords: [
+      { bass: 26, notes: [50, 57, 62, 65], arp: [50, 57, 62, 65, 69, 74, 69, 65] }, // Dm
+      { bass: 22, notes: [46, 53, 58, 62], arp: [46, 53, 62, 65, 69, 74, 69, 62] }, // Bbmaj7
+      { bass: 31, notes: [55, 58, 62, 67], arp: [55, 58, 62, 67, 70, 74, 70, 67] }, // Gm
+      { bass: 21, notes: [45, 52, 57, 61], arp: [45, 52, 57, 61, 64, 69, 64, 57] }  // Asus4/A
+    ]
+  }
+};
+
 export class SoundEngine {
-  constructor(muted = false) {
-    this.muted = muted;
+  constructor(muted = false, musicMuted = false) {
+    this.muted = Boolean(muted);
+    this.musicMuted = Boolean(musicMuted);
+    this.theme = 'cosmos';
     this.ctx = null;
+    this.musicBus = null;
+    this.delayBus = null;
+    this.noiseBuf = null;
     this.pulseTimer = null;
     this.pulseStep = 0;
     this.pulseState = { score: 0, combo: 0, fever: false };
@@ -13,14 +83,29 @@ export class SoundEngine {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
-    if (this.muted) {
+  }
+
+  setMusicMuted(musicMuted) {
+    this.musicMuted = Boolean(musicMuted);
+    if (this.musicMuted) {
       this.stopPulse();
     }
   }
 
+  setTheme(theme) {
+    const mapped = theme === 'plasma' ? 'cosmos' : theme === 'violet' ? 'cyber' : theme;
+    const nextTheme = MUSIC_TRACKS[mapped] ? mapped : 'cosmos';
+    if (nextTheme !== this.theme) {
+      this.theme = nextTheme;
+      if (this.pulseTimer) {
+        this.pulseStep = 0;
+      }
+    }
+  }
+
   unlock() {
-    if (this.muted) return;
-    if (!this.ctx) {
+    if (this.muted && this.musicMuted) return;
+    if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
@@ -29,6 +114,43 @@ export class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+  }
+
+  ensureMusicGraph() {
+    if (!this.ctx) return false;
+    if (!this.musicBus) {
+      const now = this.ctx.currentTime;
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.62, now);
+      this.musicBus.connect(this.ctx.destination);
+
+      this.delayBus = this.ctx.createDelay(1.0);
+      this.delayBus.delayTime.setValueAtTime(0.34, now);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1800, now);
+      const fb = this.ctx.createGain();
+      fb.gain.setValueAtTime(0.36, now);
+      const wet = this.ctx.createGain();
+      wet.gain.setValueAtTime(0.28, now);
+
+      this.delayBus.connect(lp);
+      lp.connect(fb);
+      fb.connect(this.delayBus);
+      lp.connect(wet);
+      wet.connect(this.musicBus);
+    }
+
+    if (!this.noiseBuf) {
+      const len = Math.max(1, Math.floor((this.ctx.sampleRate || 44100) * 0.06));
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate || 44100);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      this.noiseBuf = buf;
+    }
+    return true;
   }
 
   tone({ freq = 440, freqEnd = null, type = 'sine', duration = 0.14, gain = 0.16, delay = 0 }) {
@@ -151,67 +273,193 @@ export class SoundEngine {
     this.pulseState = { score, combo, fever };
   }
 
+  triggerMusicKick(now, punch = 0.24) {
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(132, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(punch, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    osc.connect(g);
+    g.connect(this.musicBus);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  }
+
+  triggerMusicHat(now, gainVal = 0.045) {
+    if (!this.noiseBuf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.setValueAtTime(6500, now);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(gainVal, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.musicBus);
+    src.start(now);
+    src.stop(now + 0.05);
+  }
+
+  triggerMusicPad(now, dur, track, chord, energy) {
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    const cut = track.padBaseCut + (track.padFeverCut - track.padBaseCut) * energy;
+    lp.frequency.setValueAtTime(cut, now);
+    lp.Q.setValueAtTime(1.15, now);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.095, now + 0.24);
+    g.gain.setValueAtTime(0.088, Math.max(now + 0.26, now + dur - 0.24));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.14);
+
+    lp.connect(g);
+    g.connect(this.musicBus);
+    g.connect(this.delayBus);
+
+    for (let i = 0; i < chord.notes.length; i++) {
+      const hz = m2f(chord.notes[i]);
+      const detunes = [-5, 5];
+      for (let d = 0; d < detunes.length; d++) {
+        const osc = this.ctx.createOscillator();
+        osc.type = track.padWave;
+        osc.frequency.setValueAtTime(hz, now);
+        osc.detune.setValueAtTime(detunes[d], now);
+        osc.connect(lp);
+        osc.start(now);
+        osc.stop(now + dur + 0.18);
+      }
+    }
+  }
+
+  triggerMusicBass(now, dur, midi, rolling, isFever) {
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = rolling ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(m2f(midi), now);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(rolling ? (isFever ? 1300 : 820) : 340, now);
+    if (rolling) {
+      lp.frequency.exponentialRampToValueAtTime(180, now + dur * 0.9);
+    }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(rolling ? 0.18 : 0.2, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.musicBus);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  triggerMusicArp(now, dur, midi, track, energy, isFever) {
+    const osc = this.ctx.createOscillator();
+    const lp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+    osc.type = track.bellArp ? 'sine' : 'sawtooth';
+    osc.frequency.setValueAtTime(m2f(midi), now);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1150 + energy * 2250, now);
+    const amp = track.bellArp
+      ? (isFever ? 0.12 : 0.06)
+      : (0.028 + energy * 0.082);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(amp, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.musicBus);
+    g.connect(this.delayBus);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
   startPulse() {
-    if (this.muted || this.pulseTimer) return;
+    if (this.musicMuted || this.pulseTimer) return;
     this.unlock();
+    if (!this.ctx || !this.ensureMusicGraph()) return;
+
+    const nowOpen = this.ctx.currentTime;
+    this.musicBus.gain.cancelScheduledValues(nowOpen);
+    this.musicBus.gain.setTargetAtTime(0.62, nowOpen, 0.04);
     this.pulseStep = 0;
 
     const scheduleNext = () => {
-      if (this.muted || !this.pulseTimer) return;
+      if (this.musicMuted || !this.pulseTimer) return;
       if (typeof document !== 'undefined' && document.hidden) {
         this.pulseTimer = setTimeout(scheduleNext, 350);
         return;
       }
+      if (!this.ctx || !this.ensureMusicGraph()) {
+        this.pulseTimer = setTimeout(scheduleNext, 350);
+        return;
+      }
 
-      const { score, combo, fever } = this.pulseState;
-      const bpm = Math.min(124, 92 + Math.floor(score * 0.35) + (fever ? 12 : 0));
-      const stepMs = Math.round((60000 / bpm) / 2); // Eighth-note pulse
-      const step = this.pulseStep % 8;
+      const track = MUSIC_TRACKS[this.theme] || MUSIC_TRACKS.cosmos;
+      const stepSec = (60 / track.bpm) / 4;
+      const now = this.ctx.currentTime + 0.02;
+      this.delayBus.delayTime.setValueAtTime(stepSec * 3, now);
+
+      const { combo, fever } = this.pulseState;
+      const isFever = Boolean(fever || combo >= 5);
+      const comboLift = Math.min(1, Math.max(0, (combo - 1) / 4));
+      const energy = isFever ? 1 : comboLift;
+
+      const barIdx = Math.floor(this.pulseStep / 16) % track.chords.length;
+      const s = this.pulseStep % 16;
+      const chord = track.chords[barIdx];
       this.pulseStep += 1;
 
-      // Warm sub-bass heartbeat on downbeats
-      if (step === 0 || step === 4) {
-        this.tone({
-          freq: fever || combo >= 5 ? 84 : 65,
-          freqEnd: 42,
-          type: 'sine',
-          duration: 0.18,
-          gain: fever || combo >= 5 ? 0.064 : 0.045
-        });
+      if (s === 0) {
+        this.triggerMusicPad(now, stepSec * 16, track, chord, energy);
+        if (!track.rollingBass) {
+          this.triggerMusicBass(now, stepSec * 15.5, chord.bass, false, isFever);
+        }
       }
 
-      // Off-beat synth pluck as combo builds
-      if ((combo >= 2 || fever) && step % 2 === 1) {
-        const arp = PENTATONIC[(step + combo) % 5] * 0.5;
-        this.tone({
-          freq: arp,
-          type: 'triangle',
-          duration: 0.09,
-          gain: fever || combo >= 5 ? 0.038 : 0.025
-        });
+      if (track.rollingBass) {
+        const oct = s % 8 === 2 || s % 8 === 5 || s % 8 === 7 ? 12 : 0;
+        this.triggerMusicBass(now, stepSec * 0.92, chord.bass + oct, true, isFever);
       }
 
-      // Extra shimmer arpeggio during FEVER or high combo
-      if ((fever || combo >= 5) && step % 2 === 0) {
-        const hi = PENTATONIC[(step + 2) % PENTATONIC.length];
-        this.tone({
-          freq: hi,
-          type: 'sine',
-          duration: 0.08,
-          gain: fever ? 0.026 : 0.018
-        });
+      if (track.darkMode) {
+        if (s % (isFever ? 4 : 8) === 0) {
+          this.triggerMusicKick(now, isFever ? 0.34 : 0.26);
+        }
+      } else if (s % 4 === 0) {
+        this.triggerMusicKick(now, isFever ? 0.31 : 0.2);
       }
 
-      this.pulseTimer = setTimeout(scheduleNext, stepMs);
+      if ((isFever && s % 2 === 0) || (track.rollingBass && s % 2 === 1)) {
+        this.triggerMusicHat(now, isFever ? 0.055 : 0.022);
+      }
+
+      if (isFever || combo >= 2 || (track.bellArp && s % 2 === 0)) {
+        const note = chord.arp[s % chord.arp.length] + (isFever && track.darkMode ? 12 : 0);
+        this.triggerMusicArp(now, stepSec * (track.bellArp ? 1.8 : 0.9), note, track, energy, isFever);
+      }
+
+      this.pulseTimer = setTimeout(scheduleNext, Math.round(stepSec * 1000));
     };
 
-    this.pulseTimer = setTimeout(scheduleNext, 120);
+    this.pulseTimer = setTimeout(scheduleNext, 90);
   }
 
   stopPulse() {
     if (this.pulseTimer) {
       clearTimeout(this.pulseTimer);
       this.pulseTimer = null;
+    }
+    if (this.musicBus && this.ctx) {
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(0.0001, now, 0.04);
     }
   }
 }

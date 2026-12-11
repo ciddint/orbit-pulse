@@ -10,7 +10,7 @@ const GH_BIN =
 const OWNER = 'ciddint';
 const REPO = 'orbit-pulse';
 
-const SKIP_DIRS = new Set(['node_modules', '.git', '.gradle', 'build', 'builds', 'android']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '.gradle', 'build', 'builds', 'android', 'music-previews']);
 const SKIP_FILES = new Set(['.DS_Store', 'local.properties']);
 
 function collectFiles(dir, base = '') {

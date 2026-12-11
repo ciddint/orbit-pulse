@@ -6,6 +6,7 @@ function defaultState() {
   return {
     lang: 'tr',
     muted: false,
+    musicMuted: false,
     scoreScaleVersion: 2,
     highScore: 0,
     totalGames: 0,
@@ -50,6 +51,7 @@ class StorageService {
       return {
         lang: parsed.lang === 'en' ? 'en' : 'tr',
         muted: Boolean(parsed.muted),
+        musicMuted: Boolean(parsed.musicMuted),
         scoreScaleVersion: 2,
         highScore,
         totalGames: Math.max(0, Number(parsed.totalGames || 0)),

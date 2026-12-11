@@ -1,20 +1,18 @@
-// Orbit Pulse — Pure Hyper-Casual App Controller, Orbs Gallery, Cosmic League & Ad Monetization
+// Orbit Pulse — Pure Hyper-Casual App Controller, Orbs Gallery & Ad Monetization
 
 import {
   ADMOB_CONFIG,
   I18N,
-  LEAGUES,
-  LEAGUE_RIVALS,
   SKINS
-} from './config.js?v=6';
-import { storage } from './storage.js?v=6';
-import { SoundEngine } from './audio.js?v=6';
-import { AdService } from './adService.js?v=6';
-import { OrbitGame } from './game.js?v=6';
+} from './config.js?v=7';
+import { storage } from './storage.js?v=7';
+import { SoundEngine } from './audio.js?v=7';
+import { AdService } from './adService.js?v=7';
+import { OrbitGame } from './game.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 
-const audio = new SoundEngine(storage.data.muted);
+const audio = new SoundEngine(storage.data.muted, storage.data.musicMuted);
 
 let reviveInterval = null;
 let toastTimer = null;
@@ -221,31 +219,9 @@ function applyI18n() {
     if (key) el.textContent = t(key);
   });
 
-  updateLeagueBadge();
   updateChallengeBanner();
   renderShop();
   renderRevenueModal();
-  renderLeagueModal();
-}
-
-function getPlayerLeague(score = storage.data.highScore) {
-  let idx = 0;
-  for (let i = 0; i < LEAGUES.length; i++) {
-    if (score >= LEAGUES[i].minScore) idx = i;
-  }
-  return { league: LEAGUES[idx], next: LEAGUES[idx + 1] || null, idx };
-}
-
-function updateLeagueBadge() {
-  const lang = getLang();
-  const { league } = getPlayerLeague();
-  const iconEl = $('menu-league-icon');
-  const nameEl = $('menu-league-name');
-  if (iconEl) iconEl.textContent = league.icon;
-  if (nameEl) {
-    nameEl.textContent = league.name[lang] || league.name.tr;
-    nameEl.style.color = league.color;
-  }
 }
 
 function updateChallengeBanner() {
@@ -261,7 +237,6 @@ function updateChallengeBanner() {
 
 function updateGlobalCounters() {
   $('menu-best').textContent = fmtScore(storage.data.highScore);
-  updateLeagueBadge();
 }
 
 function renderNearGoal({ score, isNewBest, prevBest }) {
@@ -303,19 +278,6 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
     return;
   }
 
-  // Priority 4: Progress toward next Cosmic League
-  const { league, next } = getPlayerLeague(storage.data.highScore);
-  if (next) {
-    const rem = Math.max(1, next.minScore - storage.data.highScore);
-    const span = Math.max(1, next.minScore - league.minScore);
-    txt.textContent = t('nearLeague')
-      .replace('{n}', fmtScore(rem))
-      .replace('{name}', `${next.icon} ${next.name[lang] || next.name.tr}`);
-    fill.style.width = `${Math.min(96, Math.round(((storage.data.highScore - league.minScore) / span) * 100))}%`;
-    box.classList.remove('hidden');
-    return;
-  }
-
   box.classList.add('hidden');
 }
 
@@ -323,6 +285,20 @@ function updateMuteButtons() {
   const icon = storage.data.muted ? '🔇' : '🔊';
   $('btn-mute').textContent = icon;
   $('btn-hud-mute').textContent = icon;
+  $('btn-mute').classList.toggle('muted-off', Boolean(storage.data.muted));
+  $('btn-hud-mute').classList.toggle('muted-off', Boolean(storage.data.muted));
+}
+
+function updateMusicButtons() {
+  const isMuted = Boolean(storage.data.musicMuted);
+  if ($('btn-music')) {
+    $('btn-music').textContent = '🎵';
+    $('btn-music').classList.toggle('muted-off', isMuted);
+  }
+  if ($('btn-hud-music')) {
+    $('btn-hud-music').textContent = '🎵';
+    $('btn-hud-music').classList.toggle('muted-off', isMuted);
+  }
 }
 
 function startRun() {
@@ -461,45 +437,6 @@ function renderShop() {
   });
 }
 
-function renderLeagueModal() {
-  const list = $('league-list');
-  if (!list) return;
-  const lang = getLang();
-  const best = storage.data.highScore;
-  const { league, next } = getPlayerLeague(best);
-
-  $('league-modal-icon').textContent = league.icon;
-  $('league-modal-name').textContent = league.name[lang] || league.name.tr;
-  $('league-modal-name').style.color = league.color;
-
-  if (next) {
-    const rem = Math.max(1, next.minScore - best);
-    const span = Math.max(1, next.minScore - league.minScore);
-    const pct = Math.min(100, Math.round(((best - league.minScore) / span) * 100));
-    $('league-modal-next').textContent = `${t('leagueNext').replace('{n}', fmtScore(rem))} (${next.icon} ${next.name[lang] || next.name.tr})`;
-    $('league-modal-fill').style.width = `${pct}%`;
-  } else {
-    $('league-modal-next').textContent = t('leagueMax');
-    $('league-modal-fill').style.width = '100%';
-  }
-
-  const entries = [
-    ...LEAGUE_RIVALS.map((r) => ({ ...r, isYou: false })),
-    { name: `👑 ${t('leagueYou')}`, score: best, isYou: true }
-  ].sort((a, b) => b.score - a.score || (a.isYou ? -1 : 1));
-
-  list.innerHTML = '';
-  entries.forEach((entry, i) => {
-    const row = document.createElement('div');
-    row.className = `league-row${entry.isYou ? ' is-you' : ''}`;
-    row.innerHTML = `
-      <div><span class="league-rank">#${i + 1}</span> ${entry.name}</div>
-      <strong>${fmtScore(entry.score)}</strong>
-    `;
-    list.appendChild(row);
-  });
-}
-
 function renderRevenueModal() {
   const tel = storage.data.adTelemetry;
   const region = tel.ecpmRegion || 'US';
@@ -569,14 +506,6 @@ function bindEvents() {
   $('btn-go-shop').addEventListener('click', openOrbs);
   $('btn-open-shop').addEventListener('click', openOrbs);
 
-  const openLeague = () => {
-    audio.playUi();
-    renderLeagueModal();
-    $('modal-league').classList.remove('hidden');
-  };
-  $('btn-open-league').addEventListener('click', openLeague);
-  $('btn-open-league-nav').addEventListener('click', openLeague);
-
   $('btn-revenue').addEventListener('click', () => {
     audio.playUi();
     renderRevenueModal();
@@ -609,6 +538,20 @@ function bindEvents() {
   };
   $('btn-mute').addEventListener('click', toggleMute);
   $('btn-hud-mute').addEventListener('click', toggleMute);
+
+  // Music toggles (independent of SFX)
+  const toggleMusic = () => {
+    storage.data.musicMuted = !storage.data.musicMuted;
+    storage.save();
+    audio.setMusicMuted(storage.data.musicMuted);
+    updateMusicButtons();
+    if (!storage.data.muted) audio.playUi();
+    if (!storage.data.musicMuted && (game.state === 'ORBITING' || game.state === 'FLYING' || game.state === 'WARPING')) {
+      audio.startPulse();
+    }
+  };
+  if ($('btn-music')) $('btn-music').addEventListener('click', toggleMusic);
+  if ($('btn-hud-music')) $('btn-hud-music').addEventListener('click', toggleMusic);
 
   // Share Challenge Link
   $('btn-share-challenge').addEventListener('click', async () => {
@@ -678,6 +621,7 @@ async function init() {
   storage.syncScoreUnlocks(SKINS);
   game.setSkin(storage.data.equippedSkin);
   updateMuteButtons();
+  updateMusicButtons();
   updateGlobalCounters();
   applyI18n();
   bindEvents();

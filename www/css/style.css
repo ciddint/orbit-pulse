@@ -344,6 +344,11 @@ body {
   font-size: 14px;
 }
 
+.icon-btn.muted-off {
+  opacity: 0.42;
+  filter: grayscale(0.85);
+}
+
 .pill-btn {
   height: 38px;
   padding: 0 12px;
@@ -374,15 +379,6 @@ button:active {
   font-size: 12px;
   letter-spacing: 0.6px;
   margin-bottom: 10px;
-  cursor: pointer;
-}
-
-.league-pill-btn:hover {
-  border-color: var(--cyan);
-}
-
-.badge-best .sep {
-  opacity: 0.45;
 }
 
 .challenge-banner {
@@ -613,6 +609,15 @@ button:active {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.bottom-nav.cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.bottom-nav.cols-1 .nav-card {
+  padding: 12px 14px;
+  font-size: 13px;
 }
 
 .bottom-nav.cols-2 {
@@ -953,8 +958,7 @@ button:active {
   overflow: hidden;
 }
 
-#go-near-fill,
-#league-modal-fill {
+#go-near-fill {
   width: 0%;
   height: 100%;
   background: linear-gradient(90deg, var(--cyan), var(--gold));
@@ -993,8 +997,7 @@ button:active {
   flex: 1;
 }
 
-.lab-list,
-.league-list {
+.lab-list {
   display: flex;
   flex-direction: column;
   gap: 9px;
@@ -1107,64 +1110,6 @@ button:active {
   font-size: 10px;
   line-height: 1.35;
   color: var(--muted);
-}
-
-.league-summary {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  padding: 12px;
-  margin-bottom: 10px;
-}
-
-.league-hero-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.league-big-icon {
-  font-size: 28px;
-}
-
-.league-modal-name {
-  font-size: 15px;
-  font-weight: 900;
-}
-
-.league-modal-next {
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.league-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.league-row.is-you {
-  border-color: var(--cyan);
-  background: rgba(56, 249, 215, 0.12);
-  color: var(--cyan);
-  font-weight: 900;
-}
-
-.league-rank {
-  min-width: 28px;
-  color: var(--muted);
-  font-weight: 900;
-}
-
-.league-row.is-you .league-rank {
-  color: var(--cyan);
 }
 
 /* Shop grid */

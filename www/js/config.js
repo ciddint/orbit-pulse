@@ -1,4 +1,4 @@
-// Game configuration, monetization settings, pure-skill orbs, leagues, and i18n
+// Game configuration, monetization settings, pure-skill orbs, and i18n
 
 export const ADMOB_CONFIG = {
   // Set to false and replace IDs with your real AdMob Ad Unit IDs before Play Store release!
@@ -89,33 +89,6 @@ export const SKINS = [
   }
 ];
 
-export const LEAGUES = [
-  { id: 'bronze', minScore: 0, icon: '🥉', color: '#cd7f32', name: { tr: 'Bronz Yörünge', en: 'Bronze Orbit' } },
-  { id: 'silver', minScore: 25, icon: '🥈', color: '#cbd5e1', name: { tr: 'Gümüş Nabız', en: 'Silver Pulse' } },
-  { id: 'gold', minScore: 60, icon: '🥇', color: '#ffd166', name: { tr: 'Altın Yıldız', en: 'Gold Star' } },
-  { id: 'emerald', minScore: 120, icon: '💠', color: '#06d6a0', name: { tr: 'Zümrüt Nebula', en: 'Emerald Nebula' } },
-  { id: 'nova', minScore: 220, icon: '🌟', color: '#c77dff', name: { tr: 'Nova Ustası', en: 'Nova Master' } },
-  { id: 'legend', minScore: 350, icon: '👑', color: '#ff4d6d', name: { tr: 'Kozmik Efsane', en: 'Cosmic Legend' } }
-];
-
-export const LEAGUE_RIVALS = [
-  { name: 'AstroKaan', score: 420 },
-  { name: 'Nebula_X', score: 340 },
-  { name: 'VortexTR', score: 275 },
-  { name: 'StarPulse', score: 215 },
-  { name: 'NovaEce', score: 170 },
-  { name: 'LunaDrift', score: 135 },
-  { name: 'Krypton99', score: 105 },
-  { name: 'HyperMert', score: 82 },
-  { name: 'OrionAce', score: 64 },
-  { name: 'CosmoDeniz', score: 48 },
-  { name: 'SolarAlp', score: 36 },
-  { name: 'OrbitBot', score: 26 },
-  { name: 'PixelYigit', score: 18 },
-  { name: 'SparkZey', score: 12 },
-  { name: 'Rookie7', score: 7 }
-];
-
 export const I18N = {
   tr: {
     subtitle: 'TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA',
@@ -125,7 +98,6 @@ export const I18N = {
     startShield: 'KALKANLA BAŞLA',
     shieldReady: 'KALKAN HAZIR',
     skinsNav: 'KÜRELER',
-    leagueNav: 'LİG',
     skinsTitle: 'KOZMİK KÜRELER',
     reviveTitle: 'DEVAM ET?',
     reviveSub: '🛡 Kalkan + 3 Temiz Halka + Fever Desteği',
@@ -185,14 +157,9 @@ export const I18N = {
     challengeBanner: '⚔️ MEYDAN OKUMA: {n} SKORU GEÇ!',
     challengeBtn: '⚔️ MEYDAN OKU',
     challengeCopied: 'Meydan okuma linki kopyalandı!',
-    leagueTitle: 'KOZMİK LİG',
-    leagueYou: 'SEN',
-    leagueNext: 'Üst lige {n} puan kaldı',
-    leagueMax: 'Zirvedesin! Kozmik Efsane',
     nearChallenge: '⚔️ Meydan okumaya sadece {n} puan kaldı!',
     nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
-    nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!',
-    nearLeague: '🏆 {name} ligine {n} puan kaldı!'
+    nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -202,7 +169,6 @@ export const I18N = {
     startShield: 'START WITH SHIELD',
     shieldReady: 'SHIELD ARMED',
     skinsNav: 'ORBS',
-    leagueNav: 'LEAGUE',
     skinsTitle: 'COSMIC ORBS',
     reviveTitle: 'SECOND CHANCE?',
     reviveSub: '🛡 Shield + 3 Clean Rings + Fever Boost',
@@ -262,13 +228,8 @@ export const I18N = {
     challengeBanner: '⚔️ CHALLENGE: BEAT SCORE {n}!',
     challengeBtn: '⚔️ CHALLENGE',
     challengeCopied: 'Challenge link copied!',
-    leagueTitle: 'COSMIC LEAGUE',
-    leagueYou: 'YOU',
-    leagueNext: '{n} pts to next league',
-    leagueMax: 'Top tier! Cosmic Legend',
     nearChallenge: '⚔️ Only {n} pts away from winning the Challenge!',
     nearBest: '🔥 Only {n} pts away from a New Best!',
-    nearSkinScore: '✨ Only {n} pts away from {name}!',
-    nearLeague: '🏆 {n} pts to reach {name}!'
+    nearSkinScore: '✨ Only {n} pts away from {name}!'
   }
 };

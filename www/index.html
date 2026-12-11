@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="./assets/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icon-512.png" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="stylesheet" href="./css/style.css?v=6" />
+    <link rel="stylesheet" href="./css/style.css?v=7" />
   </head>
   <body>
     <div id="app-shell">
@@ -33,6 +33,7 @@
             <div class="hud-right">
               <div id="hud-magnet-badge" class="magnet-pill hidden" title="Hyper Vacuum">🧲</div>
               <div id="hud-shield-badge" class="shield-pill hidden" title="Shield">🛡</div>
+              <button id="btn-hud-music" class="icon-btn small" aria-label="Music" title="Müzik">🎵</button>
               <button id="btn-hud-mute" class="icon-btn small" aria-label="Sound">🔊</button>
             </div>
           </div>
@@ -47,17 +48,15 @@
             <div class="top-actions">
               <button id="btn-lang" class="pill-btn">TR</button>
               <button id="btn-revenue" class="icon-btn" title="Ad Revenue">📊</button>
+              <button id="btn-music" class="icon-btn" aria-label="Music" title="Müzik">🎵</button>
               <button id="btn-mute" class="icon-btn" aria-label="Sound">🔊</button>
             </div>
           </div>
 
           <div class="hero-block">
-            <button id="btn-open-league" class="badge-best league-pill-btn" type="button">
-              <span id="menu-league-icon">🥉</span>
-              <span id="menu-league-name">Bronz Yörünge</span>
-              <span class="sep">•</span>
+            <div class="badge-best">
               <span data-i18n="best">EN İYİ</span>: <strong id="menu-best">0</strong>
-            </button>
+            </div>
             <div id="challenge-banner" class="challenge-banner hidden"></div>
             <h1 class="game-title">ORBIT<span>PULSE</span></h1>
             <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
@@ -70,14 +69,10 @@
             </button>
           </div>
 
-          <div class="bottom-nav cols-2">
+          <div class="bottom-nav cols-1">
             <button id="btn-open-shop" class="nav-card">
               <span class="nav-ico">✨</span>
               <span data-i18n="skinsNav">KÜRELER</span>
-            </button>
-            <button id="btn-open-league-nav" class="nav-card">
-              <span class="nav-ico">🏆</span>
-              <span data-i18n="leagueNav">LİG</span>
             </button>
           </div>
 
@@ -147,27 +142,6 @@
               <button class="icon-btn small close-modal" data-close="modal-shop">✕</button>
             </div>
             <div id="shop-grid" class="shop-grid"></div>
-          </div>
-        </div>
-
-        <!-- Cosmic League Modal -->
-        <div id="modal-league" class="overlay modal-backdrop hidden">
-          <div class="glass-card sheet-card">
-            <div class="sheet-header">
-              <h3 data-i18n="leagueTitle">KOZMİK LİG</h3>
-              <button class="icon-btn small close-modal" data-close="modal-league">✕</button>
-            </div>
-            <div class="league-summary">
-              <div class="league-hero-row">
-                <span id="league-modal-icon" class="league-big-icon">🥉</span>
-                <div>
-                  <div id="league-modal-name" class="league-modal-name">Bronz Yörünge</div>
-                  <div id="league-modal-next" class="league-modal-next"></div>
-                </div>
-              </div>
-              <div class="near-goal-bar"><div id="league-modal-fill"></div></div>
-            </div>
-            <div id="league-list" class="league-list"></div>
           </div>
         </div>
 
@@ -250,6 +224,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/main.js?v=6"></script>
+    <script type="module" src="./js/main.js?v=7"></script>
   </body>
 </html>
