@@ -1,2 +1,2 @@
-# Replace pub-0000000000000000 with your real Google AdMob Publisher ID
-google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Google AdMob authorized seller verification (Publisher ID: pub-7064726414692689)
+google.com, pub-7064726414692689, DIRECT, f08c47fec0942fa0

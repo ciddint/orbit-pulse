@@ -1,13 +1,12 @@
 // Game configuration, monetization settings, pure-skill orbs, and i18n
 
 export const ADMOB_CONFIG = {
-  // Set to false and replace IDs with your real AdMob Ad Unit IDs before Play Store release!
-  testingMode: true,
+  // Production Google AdMob IDs for Google Play release
+  testingMode: false,
   android: {
-    // Official Google AdMob Test IDs (safe during development)
-    bannerId: 'ca-app-pub-3940256099942544/6300978111',
-    interstitialId: 'ca-app-pub-3940256099942544/1033173712',
-    rewardedId: 'ca-app-pub-3940256099942544/5224354917'
+    bannerId: 'ca-app-pub-7064726414692689/7420893540',
+    interstitialId: 'ca-app-pub-3940256099942544/1033173712', // Disabled for v1.0 (enableInterstitial: false)
+    rewardedId: 'ca-app-pub-7064726414692689/3963709311'
   },
   ios: {
     bannerId: 'ca-app-pub-3940256099942544/2934735716',

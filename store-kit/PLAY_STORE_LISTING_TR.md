@@ -4,19 +4,23 @@
 `Orbit Pulse: Tek Dokunuş` *(24 karakter)*
 
 ## Kısa Açıklama (Maks 80 karakter)
-`Tam anında dokun, neon yörüngelerden fırlayarak rekor kır! Hızlı ve bağımlılık yapıcı.`
+`Tam anında dokun, neon yörüngelerden fırlayarak rekor kır! Hızlı ve refleks dolu.`
 
 ## Tam Açıklama
-Reflekslerini ve zamanlamanı test etmeye hazır mısın? **Orbit Pulse**, tek parmakla oynanan, akıcı ve bağımlılık yapıcı bir neon arcade oyunudur!
+Reflekslerini ve zamanlamanı test etmeye hazır mısın? **Orbit Pulse**, tek parmakla oynanan, saf beceri odaklı ve akıcı bir neon uzay arcade oyunudur!
 
-Enerji küren parlak yörüngelerin etrafında döner. Hedef ışını bir sonraki gezegene kilitlendiği an **DOKUN** ve uzayda fırlayarak ilerle! Tam merkezden vurarak **MÜKEMMEL (PERFECT)** kombolar yap, **FEVER MODU**'nu aç, dönen kırmızı bariyerleri parçala ve kristalleri toplayarak 8 farklı neon kostümü aç.
+Enerji küren gezegenlerin yörüngesinde döner. Hedef ışını bir sonraki gezegene kilitlendiği an **DOKUN** ve uzayda fırlayarak ilerle! Tam merkezden vurarak **MÜKEMMEL (PERFECT)** ve **TAM MERKEZ (BULLSEYE)** kombolar yap, **FEVER 2x** modunu aç, yıldız fırtınasında yol al ve skoru tırmandırarak 4 özel kozmik temanın kilidini aç.
 
 ### Öne Çıkan Özellikler:
-- **Tek Dokunuşla Anında Oynanış:** Öğrenmesi 1 saniye, ustalaşması zor!
-- **MÜKEMMEL Kombolar & FEVER Modu:** Üst üste 3 merkez atışı yap; 2x kristal ve bariyer parçalama gücünü aç.
-- **Sürekli Artan Heyecan:** Hareketli halkalar, dönen lazer bariyerler, geri sayımlı kararsız yörüngeler, Mıknatıs ve Kalkan güçlendirmeleri.
-- **8 Neon Kostüm & İz Efekti:** Kristallerle veya ödüllü görevlerle kendi tarzını seç.
-- **Günlük Görevler & 7 Günlük Giriş Serisi:** Her gün giriş yap, ödüllerini katla.
-- **İnternetsiz Oynanabilir:** Hesap oluşturmadan her yerde oyna.
+- **Saf Tek Dokunuş Oynanışı:** Coin kasma veya karmaşık menü yok — aç ve saniyesinde rekor peşine düş!
+- **FEVER 2x & Kombo Patlamaları:** Üst üste 3 merkez atışı yap; 2x skor, çekim mıknatısı ve güçlendirilmiş tempo/müzik moduna geç.
+- **4 Benzersiz Kozmik Dünya & Gezegen Tasarımı:**
+  - **Plazma Mavi** *(Başlangıç)* — Derin kozmik uzay ve neon gezegenler
+  - **Siber Mor** *(Skor 350)* — 3 boyutlu neon halkalı gezegenler ve Synthwave ufku
+  - **Prizma Gökkuşağı** *(Skor 600)* — İnci küreler, prizma nebulası ve renkli yıldızlar
+  - **Kara Delik** *(Skor 1500)* — Olay ufku ve kara delik gezegenleri
+- **4 Dinamik Uzay Müziği:** Her dünya kendi atmosferik müziğiyle gelir; FEVER modunda tempo ve melodi otomatik yükselir.
+- **Akıllı Zorluk Eğrisi:** Hareketli gezegenler, dönen kırmızı bariyerler, süreli halkalar, Hiper Geçit ve Boss Çekirdekleri.
+- **Zorunlu Reklam Yok:** İstersen elendiğinde tek seferlik ödüllü reklamla kaldığın yerden devam et; internetsiz her yerde oyna!
 
-Kendi rekorunu kaç yapabilirsin? Hemen indir ve yörüngeye fırlamaya başla!
+En yüksek skorun kaç olacak? Hemen indir ve yörüngeye fırlamaya başla!
