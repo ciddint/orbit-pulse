@@ -4,6 +4,6 @@
     <string name="title_activity_main">Orbit Pulse</string>
     <string name="package_name">com.orbitpulse.arcade</string>
     <string name="custom_url_scheme">com.orbitpulse.arcade</string>
-    <!-- Replace with your real Google AdMob App ID before Play Store production release -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- Real Google AdMob Android App ID -->
+    <string name="admob_app_id">ca-app-pub-7064726414692689~3673220228</string>
 </resources>
