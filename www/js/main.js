@@ -6,11 +6,11 @@ import {
   LEAGUES,
   LEAGUE_RIVALS,
   SKINS
-} from './config.js?v=4';
-import { storage } from './storage.js?v=4';
-import { SoundEngine } from './audio.js?v=4';
-import { AdService } from './adService.js?v=4';
-import { OrbitGame } from './game.js?v=4';
+} from './config.js?v=5';
+import { storage } from './storage.js?v=5';
+import { SoundEngine } from './audio.js?v=5';
+import { AdService } from './adService.js?v=5';
+import { OrbitGame } from './game.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 
