@@ -12,7 +12,8 @@
   "dependencies": {
     "@capacitor-community/admob": "^6.2.0",
     "@capacitor/android": "^6.2.0",
-    "@capacitor/core": "^6.2.0"
+    "@capacitor/core": "^6.2.0",
+    "@capawesome/capacitor-app-update": "^6.1.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"

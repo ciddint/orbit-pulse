@@ -3,11 +3,12 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=19';
-import { storage } from './storage.js?v=19';
-import { SoundEngine } from './audio.js?v=19';
-import { AdService } from './adService.js?v=19';
-import { OrbitGame } from './game.js?v=19';
+} from './config.js?v=20';
+import { storage } from './storage.js?v=20';
+import { SoundEngine } from './audio.js?v=20';
+import { AdService } from './adService.js?v=20';
+import { OrbitGame } from './game.js?v=20';
+import { AppUpdateService } from './appUpdate.js?v=20';
 
 const $ = (id) => document.getElementById(id);
 
@@ -128,6 +129,12 @@ const adService = new AdService({
   getLang
 });
 
+const appUpdateService = new AppUpdateService({
+  getLang,
+  showToast,
+  isPlaying: () => game.state === 'ORBITING' || game.state === 'FLYING' || game.state === 'WARPING'
+});
+
 const game = new OrbitGame($('game-canvas'), {
   audio,
   getLang,
@@ -215,6 +222,7 @@ const game = new OrbitGame($('game-canvas'), {
 
     renderNearGoal({ score, isNewBest, prevBest });
     $('screen-gameover').classList.remove('hidden');
+    appUpdateService.maybeCompletePendingUpdate();
   }
 });
 
@@ -318,6 +326,7 @@ function goHome() {
   game.state = 'MENU';
   game.setupDemoWorld();
   updateGlobalCounters();
+  appUpdateService.maybeCompletePendingUpdate();
 }
 
 // High-tension Revive 5-second countdown flow
@@ -531,6 +540,8 @@ function bindEvents() {
       audio.stopPulse();
     } else if (game.state === 'ORBITING' || game.state === 'FLYING' || game.state === 'WARPING') {
       audio.startPulse();
+    } else {
+      appUpdateService.checkForUpdate();
     }
   });
 
@@ -564,6 +575,9 @@ async function init() {
   bindEvents();
   game.start();
   await adService.init();
+  setTimeout(() => {
+    appUpdateService.checkForUpdate({ force: true });
+  }, 600);
 }
 
 init();

@@ -166,7 +166,9 @@ export const I18N = {
     gravityRing: 'ÇEKİM',
     recordLine: '👑 REKOR',
     nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
-    nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!'
+    nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!',
+    updateReadyToast: '⬆️ Güncelleme indirildi, tur bitince yüklenecek!',
+    updateApplyingToast: '⬆️ Yeni sürüm uygulanıyor...'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -245,6 +247,8 @@ export const I18N = {
     gravityRing: 'GRAVITY',
     recordLine: '👑 BEST',
     nearBest: '🔥 Only {n} pts away from a New Best!',
-    nearSkinScore: '✨ Only {n} pts away from {name}!'
+    nearSkinScore: '✨ Only {n} pts away from {name}!',
+    updateReadyToast: '⬆️ Update downloaded — applying after this run!',
+    updateApplyingToast: '⬆️ Installing new update...'
   }
 };
