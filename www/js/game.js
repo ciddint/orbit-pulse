@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=17';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=18';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -348,13 +348,13 @@ export class OrbitGame {
   }
 
   createRing(x, y, index, isStart = false) {
-    // Difficulty scales smoothly with index
-    const diff = Math.min(1, index / 35);
+    // Difficulty scales smoothly over 42 rings
+    const diff = Math.min(1, index / 42);
 
     // Post-Revive Grace guarantees clean, fair comeback rings
     if (!isStart && this.postReviveGraceRings > 0) {
       this.postReviveGraceRings -= 1;
-      const radius = clamp(38 - diff * 10, 32, 38);
+      const radius = clamp(39 - diff * 9, 32, 39);
       return {
         index,
         kind: 'normal',
@@ -362,12 +362,13 @@ export class OrbitGame {
         x: clamp(x, 78, WORLD_WIDTH - 78),
         y,
         radius,
-        orbitSpeed: 2.15 + diff * 1.15,
+        orbitSpeed: 2.1 + diff * 1.1,
         moveAmp: 0,
         moveSpeed: 0,
         movePhase: 0,
         blockers: [],
         isBonus: false,
+        isFlow: false,
         maxLife: 0,
         life: 0,
         pulse: Math.random() * Math.PI * 2,
@@ -375,32 +376,37 @@ export class OrbitGame {
       };
     }
 
+    // Periodic 3-ring "Good Run" flow windows (calm large planets + extra stars to build momentum)
+    const isFlow = !isStart && index >= 12 && index % 12 >= 1 && index % 12 <= 3;
+
     // Special ring archetypes
     let kind = 'normal';
     if (!isStart && index > 0 && index % 25 === 0) {
       kind = 'boss';
-    } else if (!isStart && index >= 18 && index % 14 === 0) {
+    } else if (!isStart && !isFlow && index >= 18 && index % 14 === 0) {
       kind = 'warp';
-    } else if (!isStart && index >= 15 && Math.random() < 0.22) {
+    } else if (!isStart && !isFlow && index >= 15 && Math.random() < 0.22) {
       kind = 'gravity';
     }
 
     const radius = isStart
-      ? 38
+      ? 39
       : kind === 'boss'
         ? 42
-        : clamp(38 - diff * 13 + (Math.random() * 4 - 2), 24, 38);
-    const orbitSpeed = isStart ? 2.15 : 2.15 + diff * 1.45;
+        : isFlow
+          ? clamp(38 - diff * 7, 31, 39)
+          : clamp(39 - diff * 12 + (Math.random() * 4 - 2), 26, 39);
+    const orbitSpeed = isStart ? 2.1 : 2.1 + diff * 1.3;
 
-    // Horizontal motion after score 4 (not on boss or warp rings)
+    // Horizontal motion starts gently after score 7 (never during Flow windows or boss/warp)
     let moveAmp = 0;
     let moveSpeed = 0;
-    if (!isStart && kind === 'normal' && index >= 4 && Math.random() < clamp(0.28 + diff * 0.45, 0, 0.72)) {
-      moveAmp = 34 + Math.random() * (42 + diff * 22);
-      moveSpeed = 1.15 + Math.random() * (0.95 + diff * 0.7);
+    if (!isStart && !isFlow && kind === 'normal' && index >= 7 && Math.random() < clamp(0.25 + diff * 0.42, 0, 0.68)) {
+      moveAmp = 34 + Math.random() * (40 + diff * 20);
+      moveSpeed = 1.1 + Math.random() * (0.9 + diff * 0.65);
     }
 
-    // Rotating blocker arcs after score 8 (boss rings get 3 armor arcs with wide gaps)
+    // Rotating blocker arcs start after score 11 (skipped during Flow windows)
     const blockers = [];
     if (kind === 'boss') {
       const baseAngle = Math.random() * Math.PI * 2;
@@ -413,10 +419,10 @@ export class OrbitGame {
           radius: radius + 18
         });
       }
-    } else if (!isStart && kind !== 'warp' && index >= 8 && Math.random() < clamp(0.26 + diff * 0.4, 0, 0.65)) {
-      const count = index >= 20 && Math.random() < 0.38 ? 2 : 1;
-      const arcSize = clamp(0.82 + diff * 0.38, 0.82, 1.18);
-      const speed = (1.3 + Math.random() * 1.2) * (Math.random() < 0.5 ? 1 : -1);
+    } else if (!isStart && !isFlow && kind !== 'warp' && index >= 11 && Math.random() < clamp(0.24 + diff * 0.38, 0, 0.62)) {
+      const count = index >= 22 && Math.random() < 0.36 ? 2 : 1;
+      const arcSize = clamp(0.8 + diff * 0.36, 0.8, 1.16);
+      const speed = (1.25 + Math.random() * 1.15) * (Math.random() < 0.5 ? 1 : -1);
       const baseAngle = Math.random() * Math.PI * 2;
       for (let i = 0; i < count; i++) {
         blockers.push({
@@ -432,7 +438,7 @@ export class OrbitGame {
     const isBonus = !isStart && kind === 'normal' && index >= 3 && index % 6 === 0;
 
     // Shrinking unstable timer on higher scores (gives 5.8s to jump)
-    const maxLife = !isStart && kind === 'normal' && index >= 12 && Math.random() < 0.35 ? 5.8 : 0;
+    const maxLife = !isStart && !isFlow && kind === 'normal' && index >= 13 && Math.random() < 0.3 ? 5.8 : 0;
 
     return {
       index,
@@ -447,6 +453,7 @@ export class OrbitGame {
       movePhase: Math.random() * Math.PI * 2,
       blockers,
       isBonus,
+      isFlow,
       maxLife,
       life: maxLife,
       pulse: Math.random() * Math.PI * 2,
@@ -474,8 +481,8 @@ export class OrbitGame {
 
   spawnSparksBetween(r1, r2, index) {
     // Clean, restrained 1-3 stars placed strictly once along the flight path (never self-multiplying!)
-    if (Math.random() <= 0.76 || index === 1 || r2.isBonus) {
-      const count = r2.isBonus ? 3 : Math.random() < 0.35 ? 2 : 1;
+    if (r2.isFlow || Math.random() <= 0.78 || index === 1 || r2.isBonus) {
+      const count = r2.isBonus ? 3 : r2.isFlow ? 2 : Math.random() < 0.38 ? 2 : 1;
       for (let i = 0; i < count; i++) {
         const t = count === 1 ? 0.5 : 0.34 + (i / (count - 1)) * 0.32;
         const sx = clamp(lerp(r1.baseX, r2.baseX, t) + (Math.random() * 14 - 7), 40, WORLD_WIDTH - 40);
@@ -484,16 +491,16 @@ export class OrbitGame {
           x: sx,
           y: sy,
           r: 5.5,
-          gold: Boolean(r2.isBonus),
+          gold: Boolean(r2.isBonus || r2.isFlow),
           collected: false,
           phase: Math.random() * Math.PI * 2
         });
       }
     }
 
-    // Rare, tasteful in-run pickup (Shield or Vacuum Magnet)
-    if (index >= 5 && index % 7 === 0 && Math.random() < 0.55) {
-      const kind = this.shieldCharges === 0 && Math.random() < 0.55 ? 'shield' : 'magnet';
+    // Rewarding in-run pickup (Shield or Vacuum Magnet) on cadence & start of flow windows
+    if ((index >= 5 && index % 7 === 0 && Math.random() < 0.62) || (r2.isFlow && index % 12 === 1 && Math.random() < 0.55)) {
+      const kind = this.shieldCharges === 0 && Math.random() < 0.6 ? 'shield' : 'magnet';
       const px = clamp((r1.baseX + r2.baseX) / 2 + (Math.random() * 44 - 22), 56, WORLD_WIDTH - 56);
       const py = (r1.y + r2.y) / 2;
       this.powerups.push({
@@ -836,16 +843,25 @@ export class OrbitGame {
         if (this.trail.length > maxTrail) this.trail.shift();
       }
 
-      // Gravity well attraction on gravity rings
+      // Subtle invisible aim-assist gravity pull on upcoming planets (+ stronger pull on gravity wells)
       for (const ring of this.rings) {
-        if (ring.kind !== 'gravity' || ring === this.currentRing || ring.index <= this.currentRing.index) continue;
+        if (ring === this.currentRing || ring.index <= this.currentRing.index) continue;
         const gdx = ring.x - this.orb.x;
         const gdy = ring.y - this.orb.y;
         const gdist = Math.hypot(gdx, gdy);
-        if (gdist > 1 && gdist < ring.radius + 118) {
-          const pull = 560 * stepDt;
-          this.orb.vx += (gdx / gdist) * pull;
-          this.orb.vy += (gdy / gdist) * pull;
+        const isGrav = ring.kind === 'gravity';
+        const pullRange = ring.radius + (isGrav ? 120 : 88);
+        if (gdist > 1 && gdist < pullRange) {
+          if (isGrav) {
+            const pull = 580 * stepDt;
+            this.orb.vx += (gdx / gdist) * pull;
+            this.orb.vy += (gdy / gdist) * pull;
+          } else if (gdx * this.orb.vx + gdy * this.orb.vy > 0) {
+            const falloff = 1 - gdist / pullRange;
+            const pull = (260 + falloff * 240) * stepDt;
+            this.orb.vx += (gdx / gdist) * pull;
+            this.orb.vy += (gdy / gdist) * pull;
+          }
         }
       }
 
@@ -913,7 +929,7 @@ export class OrbitGame {
         const dx = this.orb.x - ring.x;
         const dy = this.orb.y - ring.y;
         const dist = Math.hypot(dx, dy);
-        const captureRadius = ring.radius + ORB_RADIUS + (isFever ? 16 : 7);
+        const captureRadius = ring.radius + ORB_RADIUS + (isFever ? 22 : 15);
 
         if (dist <= captureRadius) {
           this.captureRing(ring);
@@ -1214,7 +1230,7 @@ export class OrbitGame {
     const proj = dx * ax + dy * ay;
     if (proj <= 0) return false;
     const perp = Math.abs(dx * ay - dy * ax);
-    return perp <= ring.radius + ORB_RADIUS + 4;
+    return perp <= ring.radius + ORB_RADIUS + 10;
   }
 
   getSkipLockRing() {
