@@ -20,9 +20,9 @@ Your glowing energy orb locks onto cosmic orbits. Wait for the laser aim beam to
 - **FEVER 2x & Overdrive Rush:** Chain 3 center shots to trigger blazing golden 2x scoring, auto-magnet pull, and barrier-shattering bursts.
 - **4 Distinct Cosmic Worlds & Planet Designs:**
   - **Plasma Cyan** *(Unlocked)* — Classic deep cosmos and neon worlds
-  - **Cyber Violet** *(Score 350)* — 3D neon ringed gas giants and Synthwave horizon
-  - **Prism Rainbow** *(Score 600)* — Iridescent pearl planets and soft prism nebula
-  - **Void Eclipse** *(Score 1500)* — Black-hole accretion disks and event horizon vortex
+  - **Cyber Violet** *(Score 200)* — 3D neon ringed gas giants and Synthwave horizon
+  - **Prism Rainbow** *(Score 500)* — Iridescent pearl planets and soft prism nebula
+  - **Void Eclipse** *(Score 1000)* — Black-hole accretion disks and event horizon vortex
 - **4 Adaptive Soundtracks:** Each unlocked world brings its own atmospheric synth track that shifts gears seamlessly when **FEVER 2x** kicks in.
 - **Dynamic Obstacles & Power-Ups:** Moving planets, rotating laser blockers, unstable countdown rings, gravity wells, warp gates, and shields.
 - **Fair & Offline Ready:** Zero forced full-screen ads between games (only an optional second-chance revive). Play offline anywhere — no account required.

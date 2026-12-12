@@ -16,9 +16,9 @@ Enerji küren gezegenlerin yörüngesinde döner. Hedef ışını bir sonraki ge
 - **FEVER 2x & Kombo Patlamaları:** Üst üste 3 merkez atışı yap; 2x skor, çekim mıknatısı ve güçlendirilmiş tempo/müzik moduna geç.
 - **4 Benzersiz Kozmik Dünya & Gezegen Tasarımı:**
   - **Plazma Mavi** *(Başlangıç)* — Derin kozmik uzay ve neon gezegenler
-  - **Siber Mor** *(Skor 350)* — 3 boyutlu neon halkalı gezegenler ve Synthwave ufku
-  - **Prizma Gökkuşağı** *(Skor 600)* — İnci küreler, prizma nebulası ve renkli yıldızlar
-  - **Kara Delik** *(Skor 1500)* — Olay ufku ve kara delik gezegenleri
+  - **Siber Mor** *(Skor 200)* — 3 boyutlu neon halkalı gezegenler ve Synthwave ufku
+  - **Prizma Gökkuşağı** *(Skor 500)* — İnci küreler, prizma nebulası ve renkli yıldızlar
+  - **Kara Delik** *(Skor 1000)* — Olay ufku ve kara delik gezegenleri
 - **4 Dinamik Uzay Müziği:** Her dünya kendi atmosferik müziğiyle gelir; FEVER modunda tempo ve melodi otomatik yükselir.
 - **Akıllı Zorluk Eğrisi:** Hareketli gezegenler, dönen kırmızı bariyerler, süreli halkalar, Hiper Geçit ve Boss Çekirdekleri.
 - **Zorunlu Reklam Yok:** İstersen elendiğinde tek seferlik ödüllü reklamla kaldığın yerden devam et; internetsiz her yerde oyna!
