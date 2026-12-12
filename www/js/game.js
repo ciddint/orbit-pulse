@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=15';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=16';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -101,6 +101,7 @@ export class OrbitGame {
     this.feverHudTick = 0;
     this.deathTimer = 0;
     this.hueShift = 0;
+    this._bgCache = null;
 
     this.initStars();
     this.resize();
@@ -168,12 +169,13 @@ export class OrbitGame {
 
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
 
     this.scale = rect.width / WORLD_WIDTH;
     this.height = rect.height / this.scale;
+    this._bgCache = null;
     this.ctx.setTransform(dpr * this.scale, 0, 0, dpr * this.scale, 0, 0);
   }
 
@@ -678,18 +680,18 @@ export class OrbitGame {
         }
       }
       this.feverSparksTimer += dt;
-      if (this.feverSparksTimer >= 0.04) {
+      if (this.feverSparksTimer >= 0.08) {
         this.feverSparksTimer = 0;
         this.spawnBurst(
           this.orb.x,
           this.orb.y,
           Math.random() < 0.5 ? '#ffea00' : '#ff3cac',
-          2,
+          1,
           95
         );
       }
       this.feverHudTick += rawDt;
-      if (this.feverTimer === 0 || this.feverHudTick >= 0.1) {
+      if (this.feverTimer === 0 || this.feverHudTick >= 0.15) {
         this.feverHudTick = 0;
         if (this.feverTimer === 0) this.feverCharge = 0;
         this.emitHud();
@@ -1171,6 +1173,9 @@ export class OrbitGame {
         maxLife: 0.67
       });
     }
+    if (this.particles.length > 48) {
+      this.particles.splice(0, this.particles.length - 48);
+    }
   }
 
   spawnShockwave(x, y, color, maxR) {
@@ -1225,37 +1230,41 @@ export class OrbitGame {
     const pal = this.getPalette();
 
     const theme = this.getThemeId();
+    const isFever = this.feverTimer > 0;
+    const bgKey = `${pal.bgTop}|${pal.bgBottom}|${theme}|${isFever ? 1 : 0}|${Math.round(this.height)}`;
+    if (!this._bgCache || this._bgCache.key !== bgKey) {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
+      bgGrad.addColorStop(0, pal.bgTop);
+      bgGrad.addColorStop(1, pal.bgBottom);
 
-    // Background cosmic gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, this.height);
-    bgGrad.addColorStop(0, pal.bgTop);
-    bgGrad.addColorStop(1, pal.bgBottom);
-    ctx.fillStyle = bgGrad;
+      const neb = ctx.createRadialGradient(
+        WORLD_WIDTH * 0.5,
+        this.height * 0.32,
+        20,
+        WORLD_WIDTH * 0.5,
+        this.height * 0.32,
+        300
+      );
+      neb.addColorStop(
+        0,
+        isFever
+          ? 'rgba(255, 234, 0, 0.22)'
+          : theme === 'eclipse'
+            ? 'rgba(244, 63, 94, 0.15)'
+            : theme === 'cyber'
+              ? 'rgba(157, 78, 221, 0.16)'
+              : theme === 'prism'
+                ? 'rgba(56, 249, 215, 0.12)'
+                : 'rgba(79, 172, 254, 0.10)'
+      );
+      neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      this._bgCache = { key: bgKey, bgGrad, neb };
+    }
+
+    // Background cosmic gradient & ambient nebula glow (cached)
+    ctx.fillStyle = this._bgCache.bgGrad;
     ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
-
-    // Subtle ambient nebula glow
-    const neb = ctx.createRadialGradient(
-      WORLD_WIDTH * 0.5,
-      this.height * 0.32,
-      20,
-      WORLD_WIDTH * 0.5,
-      this.height * 0.32,
-      300
-    );
-    neb.addColorStop(
-      0,
-      this.feverTimer > 0
-        ? 'rgba(255, 234, 0, 0.22)'
-        : theme === 'eclipse'
-          ? 'rgba(244, 63, 94, 0.15)'
-          : theme === 'cyber'
-            ? 'rgba(157, 78, 221, 0.16)'
-            : theme === 'prism'
-              ? 'rgba(56, 249, 215, 0.12)'
-              : 'rgba(79, 172, 254, 0.10)'
-    );
-    neb.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = neb;
+    ctx.fillStyle = this._bgCache.neb;
     ctx.fillRect(0, 0, WORLD_WIDTH, this.height);
 
     // Distinct signature background layer per equipped orb
@@ -1275,9 +1284,10 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Parallax starfield
-    const starBoost = this.feverTimer > 0 ? 1.45 : 1;
+    // Parallax starfield (batched without per-star string/save overhead)
+    const starBoost = isFever ? 1.45 : 1;
     const starHueBase = this.hueShift * 0.3;
+    if (theme !== 'prism') ctx.fillStyle = '#ffffff';
     for (const st of this.stars) {
       const sy =
         (((st.y - this.cameraY * st.depth + this.time * 12 * starBoost * st.depth) % (this.height + 60)) +
@@ -1285,17 +1295,16 @@ export class OrbitGame {
           (this.height + 60) -
         30;
       const tw = 0.65 + 0.35 * Math.sin(this.time * 2.5 + st.twinkle);
-      const alphaStr = (st.alpha * tw).toFixed(3);
       if (theme === 'prism') {
         const sh = Math.floor(starHueBase + st.twinkle * 60) % 360;
-        ctx.fillStyle = `hsla(${sh}, 95%, 84%, ${alphaStr})`;
-      } else {
-        ctx.fillStyle = `rgba(255, 255, 255, ${alphaStr})`;
+        ctx.fillStyle = `hsl(${sh}, 95%, 84%)`;
       }
+      ctx.globalAlpha = st.alpha * tw;
       ctx.beginPath();
       ctx.arc(st.x, sy, st.r, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
     ctx.save();
     // Apply screen shake + world camera
@@ -1341,7 +1350,7 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Render glowing path stars
+    // Render glowing path stars (zero shadowBlur glow halo)
     for (const sp of this.sparks) {
       if (sp.collected) continue;
       const bob = Math.sin(this.time * 4.2 + sp.phase) * 2.5;
@@ -1349,9 +1358,17 @@ export class OrbitGame {
       ctx.save();
       ctx.translate(sp.x, sp.y + bob);
       ctx.rotate(this.time * 2.2 + sp.phase);
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 10;
       ctx.fillStyle = col;
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.moveTo(0, -sp.r * 1.45);
+      ctx.lineTo(sp.r * 1.05, 0);
+      ctx.lineTo(0, sp.r * 1.45);
+      ctx.lineTo(-sp.r * 1.05, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.moveTo(0, -sp.r);
       ctx.lineTo(sp.r * 0.72, 0);
@@ -1366,7 +1383,7 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Render floating in-run action capsules
+    // Render floating in-run action capsules (zero shadowBlur glow ring)
     for (const pu of this.powerups) {
       if (pu.collected) continue;
       const bob = Math.sin(this.time * 4.8 + pu.phase) * 4;
@@ -1379,16 +1396,20 @@ export class OrbitGame {
       const st = styleMap[pu.kind] || styleMap.shield;
       ctx.save();
       ctx.translate(pu.x, pu.y + bob);
-      ctx.shadowColor = st.col;
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = 'rgba(10, 16, 36, 0.88)';
       ctx.strokeStyle = st.col;
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, pu.r + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(10, 16, 36, 0.88)';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.arc(0, 0, pu.r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.shadowBlur = 0;
       ctx.font = '700 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1407,49 +1428,47 @@ export class OrbitGame {
       this.drawAimBeam(ctx);
     }
 
-    // Render orb trail
+    // Render orb trail (no per-dot save/restore)
     const orbColor = this.getOrbColor();
+    ctx.fillStyle = isFever ? '#ffea00' : this.skin.trail;
     for (let i = 0; i < this.trail.length; i++) {
       const tr = this.trail[i];
       const pct = i / this.trail.length;
-      ctx.save();
       ctx.globalAlpha = pct * 0.65;
-      ctx.fillStyle = this.feverTimer > 0 ? '#ffea00' : this.skin.trail;
       ctx.beginPath();
       ctx.arc(tr.x, tr.y, ORB_RADIUS * pct * 0.9, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
     // Render player orb
     if (this.state !== 'DYING' && this.state !== 'GAMEOVER' && this.state !== 'PAUSED_REVIVE') {
       this.drawOrb(ctx, orbColor);
     }
 
-    // Render particles
+    // Render particles (zero save/restore churn)
     for (const p of this.particles) {
-      ctx.save();
       ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
       ctx.fillStyle = p.color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
-    // Render floating popups
+    // Render floating popups (crisp drop-offset text, zero shadowBlur)
+    ctx.textAlign = 'center';
     for (const pop of this.popups) {
-      ctx.save();
       const alpha = clamp(pop.life / (pop.maxLife * 0.5), 0, 1);
-      ctx.globalAlpha = alpha;
       ctx.font = `800 ${Math.round(18 * pop.scale)}px "Inter", system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.shadowColor = 'rgba(0,0,0,0.65)';
-      ctx.shadowBlur = 8;
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.fillStyle = '#040712';
+      ctx.fillText(pop.text, pop.x, pop.y + 1.5);
+      ctx.globalAlpha = alpha;
       ctx.fillStyle = pop.color;
       ctx.fillText(pop.text, pop.x, pop.y);
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
 
     ctx.restore();
 
@@ -1825,28 +1844,37 @@ export class OrbitGame {
       ctx.restore();
     }
 
-    // Glowing ring outline
-    ctx.shadowColor = primary;
-    ctx.shadowBlur = isTarget ? 18 : 10;
+    // Glowing ring outline (fast layered halo, zero shadowBlur)
     ctx.strokeStyle = primary;
+    ctx.globalAlpha = isTarget ? 0.24 : 0.16;
+    ctx.lineWidth = isTarget ? 8 : 5.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
     ctx.lineWidth = isTarget ? 3.5 : 2.5;
     ctx.beginPath();
     ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.shadowBlur = 0;
 
     // Front half of 3D Saturn ring (passes cleanly over planet body & rim)
     if (theme === 'cyber' && typeof ctx.ellipse === 'function') {
       ctx.save();
-      ctx.shadowColor = '#00f5d4';
-      ctx.shadowBlur = isTarget ? 12 : 6;
+      ctx.strokeStyle = '#00f5d4';
+      ctx.globalAlpha = isTarget ? 0.22 : 0.14;
+      ctx.lineWidth = isTarget ? 7 : 5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, ring.radius + 15, ring.radius * 0.35, cyberTilt, 0, Math.PI);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = isTarget ? 'rgba(0, 245, 212, 0.92)' : 'rgba(199, 125, 255, 0.78)';
       ctx.lineWidth = isTarget ? 3.4 : 2.6;
       ctx.beginPath();
       ctx.ellipse(0, 0, ring.radius + 15, ring.radius * 0.35, cyberTilt, 0, Math.PI);
       ctx.stroke();
 
-      ctx.shadowBlur = 0;
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -1884,19 +1912,23 @@ export class OrbitGame {
       ctx.fillText('★ +3', 0, -ring.radius - 10);
     }
 
-    // Rotating hazard blockers
+    // Rotating hazard blockers (zero shadowBlur glow)
+    ctx.lineCap = 'round';
     for (const b of ring.blockers) {
-      ctx.save();
       ctx.strokeStyle = pal.danger;
-      ctx.shadowColor = pal.danger;
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 11;
       ctx.beginPath();
       ctx.arc(0, 0, b.radius, b.angle - b.arc / 2, b.angle + b.arc / 2);
       ctx.stroke();
-      ctx.restore();
+
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.radius, b.angle - b.arc / 2, b.angle + b.arc / 2);
+      ctx.stroke();
     }
+    ctx.globalAlpha = 1;
 
     ctx.restore();
   }
@@ -2021,23 +2053,22 @@ export class OrbitGame {
       ctx.stroke();
     }
 
-    // Fever aura
-    if (this.feverTimer > 0) {
-      ctx.shadowColor = '#ffea00';
-      ctx.shadowBlur = 24;
-    } else {
-      ctx.shadowColor = this.skin.glow;
-      ctx.shadowBlur = 16;
-    }
+    // Fever / Orb soft outer aura (zero shadowBlur)
+    const isFever = this.feverTimer > 0;
+    ctx.fillStyle = isFever ? '#ffea00' : orbColor;
+    ctx.globalAlpha = isFever ? 0.32 : 0.22;
+    ctx.beginPath();
+    ctx.arc(0, 0, ORB_RADIUS + (isFever ? 9 : 6), 0, Math.PI * 2);
+    ctx.fill();
 
+    ctx.globalAlpha = 1;
     ctx.fillStyle = orbColor;
     ctx.beginPath();
     ctx.arc(0, 0, ORB_RADIUS, 0, Math.PI * 2);
     ctx.fill();
 
     // Inner bright core
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = this.feverTimer > 0 ? '#ffffff' : this.skin.core;
+    ctx.fillStyle = isFever ? '#ffffff' : this.skin.core;
     ctx.beginPath();
     ctx.arc(0, 0, ORB_RADIUS * 0.48, 0, Math.PI * 2);
     ctx.fill();

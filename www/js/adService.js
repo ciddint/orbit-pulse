@@ -1,7 +1,7 @@
 // Unified AdMob Service: Native Capacitor @capacitor-community/admob + Browser Ad Simulator
 
-import { ADMOB_CONFIG, I18N } from './config.js?v=15';
-import { storage } from './storage.js?v=15';
+import { ADMOB_CONFIG, I18N } from './config.js?v=16';
+import { storage } from './storage.js?v=16';
 
 function getPlatformIds() {
   const ua = navigator.userAgent || '';

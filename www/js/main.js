@@ -3,11 +3,11 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=15';
-import { storage } from './storage.js?v=15';
-import { SoundEngine } from './audio.js?v=15';
-import { AdService } from './adService.js?v=15';
-import { OrbitGame } from './game.js?v=15';
+} from './config.js?v=16';
+import { storage } from './storage.js?v=16';
+import { SoundEngine } from './audio.js?v=16';
+import { AdService } from './adService.js?v=16';
+import { OrbitGame } from './game.js?v=16';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,6 +18,11 @@ let toastTimer = null;
 let displayedHudScore = 0;
 let targetHudScore = 0;
 let scoreRollRaf = null;
+let lastHudFeverActive = null;
+let lastHudFeverPct = -1;
+let lastHudFeverText = '';
+let lastHudShield = -1;
+let lastHudMagnet = null;
 
 function fmtScore(n) {
   return Math.max(0, Math.floor(Number(n) || 0)).toLocaleString(getLang() === 'tr' ? 'tr-TR' : 'en-US');
@@ -36,8 +41,7 @@ function animateHudScoreTo(nextScore) {
   targetHudScore = nextScore;
   if (increased) {
     scoreEl.classList.remove('score-pop');
-    void scoreEl.offsetWidth;
-    scoreEl.classList.add('score-pop');
+    requestAnimationFrame(() => scoreEl.classList.add('score-pop'));
   }
   if (scoreRollRaf) return;
   const step = () => {
@@ -132,25 +136,47 @@ const game = new OrbitGame($('game-canvas'), {
     const feverFillEl = $('hud-fever-fill');
     const feverBannerEl = $('hud-fever-banner');
     const multEl = $('hud-mult-badge');
+    const feverActive = Boolean(hud.feverActive);
+    const feverPct = Math.round(hud.feverPct * 100);
+
     animateHudScoreTo(hud.score);
-    scoreEl.classList.toggle('fever-score', Boolean(hud.feverActive));
-    feverFillEl.style.width = `${Math.round(hud.feverPct * 100)}%`;
-    feverFillEl.classList.toggle('fever-hot', Boolean(hud.feverActive));
-    $('stage-wrap').classList.toggle('fever-active', Boolean(hud.feverActive));
-    feverBannerEl.classList.toggle('hidden', !hud.feverActive);
-    if (hud.feverActive) {
-      feverBannerEl.textContent = `${t('feverBanner')} • ${Number(hud.feverRemaining || 0).toFixed(1)}s`;
+    if (lastHudFeverActive !== feverActive) {
+      lastHudFeverActive = feverActive;
+      scoreEl.classList.toggle('fever-score', feverActive);
+      feverFillEl.classList.toggle('fever-hot', feverActive);
+      feverBannerEl.classList.toggle('hidden', !feverActive);
+      if (!feverActive) lastHudFeverText = '';
     }
-    if (multEl) {
+    if (lastHudFeverPct !== feverPct) {
+      lastHudFeverPct = feverPct;
+      feverFillEl.style.width = `${feverPct}%`;
+    }
+    if (feverActive) {
+      const nextText = `${t('feverBanner')} • ${Number(hud.feverRemaining || 0).toFixed(1)}s`;
+      if (lastHudFeverText !== nextText) {
+        lastHudFeverText = nextText;
+        feverBannerEl.textContent = nextText;
+      }
+    }
+    if (multEl && !multEl.classList.contains('hidden')) {
       multEl.classList.add('hidden');
     }
-    const shieldEl = $('hud-shield-badge');
-    shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
-    shieldEl.textContent = hud.shieldCharges > 1 ? `🛡×${hud.shieldCharges}` : '🛡';
-    const magEl = $('hud-magnet-badge');
-    if (magEl) magEl.classList.toggle('hidden', !hud.magnetActive);
+    if (lastHudShield !== hud.shieldCharges) {
+      lastHudShield = hud.shieldCharges;
+      const shieldEl = $('hud-shield-badge');
+      shieldEl.classList.toggle('hidden', hud.shieldCharges <= 0);
+      shieldEl.textContent = hud.shieldCharges > 1 ? `🛡×${hud.shieldCharges}` : '🛡';
+    }
+    if (lastHudMagnet !== Boolean(hud.magnetActive)) {
+      lastHudMagnet = Boolean(hud.magnetActive);
+      const magEl = $('hud-magnet-badge');
+      if (magEl) magEl.classList.toggle('hidden', !lastHudMagnet);
+    }
     if (hud.score > 0) {
-      $('tap-hint').classList.add('hidden');
+      const tapHintEl = $('tap-hint');
+      if (tapHintEl && !tapHintEl.classList.contains('hidden')) {
+        tapHintEl.classList.add('hidden');
+      }
     }
   },
   onRevivePrompt: ({ score }) => {
