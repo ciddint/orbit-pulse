@@ -3,11 +3,11 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=14';
-import { storage } from './storage.js?v=14';
-import { SoundEngine } from './audio.js?v=14';
-import { AdService } from './adService.js?v=14';
-import { OrbitGame } from './game.js?v=14';
+} from './config.js?v=15';
+import { storage } from './storage.js?v=15';
+import { SoundEngine } from './audio.js?v=15';
+import { AdService } from './adService.js?v=15';
+import { OrbitGame } from './game.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 

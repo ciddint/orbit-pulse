@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=14';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=15';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -515,7 +515,7 @@ export class OrbitGame {
     this.flashColor = '#ffea00';
     this.flashAlpha = 0.28;
     this.audio.playFever();
-    this.vibrate([20, 24, 32]);
+    this.vibrate([35, 30, 55, 30, 85]);
     this.spawnShockwave(x, y, '#ffea00', 135);
     this.spawnShockwave(x, y, '#ff3cac', 92);
     this.spawnBurst(x, y, '#ffea00', 14, 240);
@@ -999,7 +999,9 @@ export class OrbitGame {
           this.addPopup(ring.x, ring.y - 42, `${this.t('bullseye')} +${hitPts}`, '#ffd166', 1.08);
         }
         this.audio.playBullseye(this.combo);
-        this.vibrate([14, 18, 22]);
+        if (!feverJustTriggered) {
+          this.vibrate([14, 18, 22]);
+        }
       } else {
         this.shake = Math.max(this.shake, 5.5);
         this.spawnShockwave(ring.x, ring.y, '#ffea00', ring.radius + 68);
@@ -1010,7 +1012,9 @@ export class OrbitGame {
           this.addPopup(ring.x, ring.y - 42, comboLabel, '#ffea00', 1.04);
         }
         this.audio.playPerfect(this.combo);
-        this.vibrate([12, 18]);
+        if (!feverJustTriggered) {
+          this.vibrate([12, 18]);
+        }
       }
 
       basePoints = hitPts;
