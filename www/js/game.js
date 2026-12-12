@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=13';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=14';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -286,8 +286,9 @@ export class OrbitGame {
     this.spawnSparksBetween(r1, r2, 2);
     this.spawnSparksBetween(r2, r3, 3);
 
-    this.orb.angle = Math.PI * 0.35; // Start slightly off-angle so player sees rotation immediately
+    const toFirstTarget = Math.atan2(r1.y - r0.y, r1.x - r0.x);
     this.orb.orbitDir = 1;
+    this.orb.angle = normalizeAngle(toFirstTarget - this.orb.orbitDir * 1.15); // ~66 deg (~0.53s) lead-in to first target
     this.positionOrbOnCurrentRing();
 
     this.cameraY = r0.y - this.height * 0.75;
@@ -332,9 +333,9 @@ export class OrbitGame {
       this.feverCharge = Math.max(this.feverCharge, this.getFeverThreshold() - 1);
     }
 
-    // Place orb safely facing opposite of target so player gets a calm breath
+    // Place orb ~95 deg behind target so revive feels snappy yet calm
     const toTarget = Math.atan2(this.targetRing.y - this.currentRing.y, this.targetRing.x - this.currentRing.x);
-    this.orb.angle = normalizeAngle(toTarget + Math.PI);
+    this.orb.angle = normalizeAngle(toTarget - this.orb.orbitDir * 1.65);
     this.positionOrbOnCurrentRing();
     this.spawnShockwave(this.currentRing.x, this.currentRing.y, '#38f9d7', 95);
     this.addPopup(this.currentRing.x, this.currentRing.y - 52, this.t('reviveGracePopup'), '#38f9d7', 0.98);
