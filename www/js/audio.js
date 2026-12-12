@@ -248,8 +248,10 @@ export class SoundEngine {
 
   playCrash() {
     this.stopPulse();
-    this.tone({ freq: 220, freqEnd: 52, type: 'sawtooth', duration: 0.3, gain: 0.18 });
-    this.tone({ freq: 140, freqEnd: 40, type: 'square', duration: 0.26, gain: 0.12, delay: 0.02 });
+    // Smooth cosmic power-down + deep sub-bass thump (zero harsh error buzz)
+    this.tone({ freq: 96, freqEnd: 34, type: 'sine', duration: 0.28, gain: 0.2 });
+    this.tone({ freq: 340, freqEnd: 110, type: 'triangle', duration: 0.34, gain: 0.1 });
+    this.tone({ freq: 510, freqEnd: 165, type: 'sine', duration: 0.24, gain: 0.06, delay: 0.03 });
   }
 
   playGraze() {
