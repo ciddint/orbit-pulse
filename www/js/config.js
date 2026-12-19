@@ -168,7 +168,8 @@ export const I18N = {
     nearBest: '🔥 Yeni rekora sadece {n} puan kalmıştı!',
     nearSkinScore: '✨ {name} küresine sadece {n} puan kaldı!',
     updateReadyToast: '⬆️ Güncelleme indirildi, tur bitince yüklenecek!',
-    updateApplyingToast: '⬆️ Yeni sürüm uygulanıyor...'
+    updateApplyingToast: '⬆️ Yeni sürüm uygulanıyor...',
+    secretOrbsUnlocked: '🔓 Gizli kod aktif: Tüm kozmik küreler açıldı!'
   },
   en: {
     subtitle: 'ONE-TAP ORBIT LAUNCHER',
@@ -249,6 +250,7 @@ export const I18N = {
     nearBest: '🔥 Only {n} pts away from a New Best!',
     nearSkinScore: '✨ Only {n} pts away from {name}!',
     updateReadyToast: '⬆️ Update downloaded — applying after this run!',
-    updateApplyingToast: '⬆️ Installing new update...'
+    updateApplyingToast: '⬆️ Installing new update...',
+    secretOrbsUnlocked: '🔓 Secret code active: All cosmic orbs unlocked!'
   }
 };

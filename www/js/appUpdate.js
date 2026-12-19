@@ -1,6 +1,6 @@
 // Google Play In-App Updates Service (Capacitor @capawesome/capacitor-app-update)
 
-import { I18N } from './config.js?v=20';
+import { I18N } from './config.js?v=21';
 
 const UPDATE_AVAILABILITY_AVAILABLE = 2;
 const INSTALL_STATUS_DOWNLOADED = 11;

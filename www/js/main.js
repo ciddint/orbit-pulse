@@ -3,12 +3,12 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=20';
-import { storage } from './storage.js?v=20';
-import { SoundEngine } from './audio.js?v=20';
-import { AdService } from './adService.js?v=20';
-import { OrbitGame } from './game.js?v=20';
-import { AppUpdateService } from './appUpdate.js?v=20';
+} from './config.js?v=21';
+import { storage } from './storage.js?v=21';
+import { SoundEngine } from './audio.js?v=21';
+import { AdService } from './adService.js?v=21';
+import { OrbitGame } from './game.js?v=21';
+import { AppUpdateService } from './appUpdate.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 
@@ -461,7 +461,25 @@ function bindEvents() {
     game.handleTap();
   });
 
-  // Keyboard support for desktop testing & ultra-fast retry
+  // Keyboard support for desktop testing, ultra-fast retry, & web-only secret orb unlock
+  let secretKeyBuffer = '';
+  let secretKeyLastAt = 0;
+
+  const unlockAllOrbsWebOnly = () => {
+    const cap = window.Capacitor;
+    if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()) return;
+    for (const skin of SKINS) {
+      if (!storage.data.unlockedSkins.includes(skin.id)) {
+        storage.data.unlockedSkins.push(skin.id);
+      }
+    }
+    storage.save();
+    renderShop();
+    audio.unlock();
+    audio.playReward();
+    showToast(t('secretOrbsUnlocked'));
+  };
+
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' || e.code === 'ArrowUp') {
       if (game.state === 'ORBITING') {
@@ -470,6 +488,32 @@ function bindEvents() {
       } else if (!$('screen-gameover').classList.contains('hidden')) {
         e.preventDefault();
         startRun();
+      }
+      return;
+    }
+
+    if (e.repeat) return;
+
+    // Web-only secret shortcut (Ctrl+Shift+U) or typing "orbit"
+    if (e.ctrlKey && e.shiftKey && e.code === 'KeyU') {
+      e.preventDefault();
+      unlockAllOrbsWebOnly();
+      return;
+    }
+
+    if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+      const now = performance.now();
+      if (now - secretKeyLastAt > 3000) secretKeyBuffer = '';
+      secretKeyLastAt = now;
+
+      const codeMap = { KeyO: 'o', KeyR: 'r', KeyB: 'b', KeyI: 'i', KeyT: 't' };
+      const ch = codeMap[e.code] || (e.key === 'İ' || e.key === 'i' || e.key === 'ı' ? 'i' : e.key.toLowerCase());
+      if (ch.length === 1) {
+        secretKeyBuffer = (secretKeyBuffer + ch).slice(-10);
+        if (secretKeyBuffer.endsWith('orbit')) {
+          secretKeyBuffer = '';
+          unlockAllOrbsWebOnly();
+        }
       }
     }
   });
