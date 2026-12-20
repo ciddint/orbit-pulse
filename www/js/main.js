@@ -5,7 +5,7 @@ import {
   SKINS
 } from './config.js?v=22';
 import { storage } from './storage.js?v=22';
-import { SoundEngine } from './audio.js?v=22';
+import { SoundEngine } from './audio.js?v=23';
 import { AdService } from './adService.js?v=22';
 import { OrbitGame } from './game.js?v=22';
 import { AppUpdateService } from './appUpdate.js?v=22';
@@ -342,6 +342,7 @@ function updateMusicButtons() {
 
 function startRun() {
   audio.unlock();
+  audio.prepareFeverVoice();
   audio.playUi();
 
   $('screen-menu').classList.add('hidden');
@@ -646,6 +647,7 @@ function bindEvents() {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      audio.stopFeverVoice();
       audio.stopPulse();
     } else if (game.state === 'ORBITING' || game.state === 'FLYING' || game.state === 'WARPING') {
       audio.startPulse();

@@ -74,6 +74,10 @@ export class SoundEngine {
     this.theme = 'cosmos';
     this.ctx = null;
     this.musicBus = null;
+    this.musicDuck = null;
+    this.feverBuffer = null;
+    this.feverLoad = null;
+    this.feverVoice = null;
     this.delayBus = null;
     this.pulseTimer = null;
     this.pulseStep = 0;
@@ -82,6 +86,11 @@ export class SoundEngine {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    if (this.muted) this.stopFeverVoice();
+    else {
+      this.unlock();
+      this.prepareFeverVoice();
+    }
   }
 
   setMusicMuted(musicMuted) {
@@ -121,6 +130,9 @@ export class SoundEngine {
       const now = this.ctx.currentTime;
       this.musicBus = this.ctx.createGain();
       this.musicBus.gain.setValueAtTime(this.musicMuted ? 0.0001 : 0.15, now);
+      // Separate from the tempo/FEVER automation on musicBus.
+      this.musicDuck = this.ctx.createGain();
+      this.musicDuck.connect(this.ctx.destination);
 
       if (typeof this.ctx.createDynamicsCompressor === 'function') {
         const comp = this.ctx.createDynamicsCompressor();
@@ -130,9 +142,9 @@ export class SoundEngine {
         comp.attack.setValueAtTime(0.01, now);
         comp.release.setValueAtTime(0.2, now);
         this.musicBus.connect(comp);
-        comp.connect(this.ctx.destination);
+        comp.connect(this.musicDuck);
       } else {
-        this.musicBus.connect(this.ctx.destination);
+        this.musicBus.connect(this.musicDuck);
       }
 
       this.delayBus = this.ctx.createDelay(1.0);
@@ -225,14 +237,69 @@ export class SoundEngine {
     });
   }
 
+  prepareFeverVoice() {
+    if (this.muted || !this.ctx || this.feverBuffer || this.feverLoad) return;
+    this.feverLoad = fetch(new URL('../assets/fever.mp3?v=23', import.meta.url))
+      .then(response => {
+        if (!response.ok) throw new Error('FEVER audio unavailable');
+        return response.arrayBuffer();
+      })
+      .then(bytes => this.ctx.decodeAudioData(bytes))
+      .then(buffer => { this.feverBuffer = buffer; })
+      .catch(() => {
+        // Keep the synth cue on slow/offline connections. Retry on the next run.
+        this.feverLoad = null;
+      });
+  }
+
+  stopFeverVoice() {
+    if (!this.feverVoice) return;
+    const now = this.ctx.currentTime;
+    this.feverVoice.gain.gain.setTargetAtTime(0, now, 0.006);
+    this.feverVoice.source.stop(now + 0.03);
+    this.feverVoice = null;
+    if (this.musicDuck) {
+      this.musicDuck.gain.cancelScheduledValues(now);
+      this.musicDuck.gain.setTargetAtTime(1, now, 0.06);
+    }
+  }
+
+  playFeverVoice() {
+    if (!this.feverBuffer || this.muted) return;
+    this.stopFeverVoice();
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.feverBuffer;
+    const gain = this.ctx.createGain();
+    source.connect(gain);
+    gain.connect(this.ctx.destination);
+    this.feverVoice = { source, gain };
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      if (this.feverVoice?.source === source) this.feverVoice = null;
+    };
+
+    // The sample has a 147 ms lead-in. Let the bass hit before the first syllable.
+    const now = this.ctx.currentTime;
+    source.start(now + 0.05);
+    if (this.musicDuck && !this.musicMuted) {
+      const duck = this.musicDuck.gain;
+      duck.cancelScheduledValues(now);
+      duck.setTargetAtTime(0.55, now + 0.10, 0.035);
+      duck.setTargetAtTime(1, now + 1.10, 0.11);
+    }
+  }
+
   playFever() {
+    if (this.muted) return;
+    this.playFeverVoice();
     // Sub-bass drop + rapid ascending golden synth rush + shimmering high harmonic chord
     this.tone({ freq: 120, freqEnd: 48, type: 'sine', duration: 0.34, gain: 0.24 });
     this.tone({ freq: 95, freqEnd: 42, type: 'triangle', duration: 0.28, gain: 0.14 });
     [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
-      this.tone({ freq: f, type: 'triangle', duration: 0.22, gain: 0.14, delay: i * 0.042 });
+      this.tone({ freq: f, type: 'triangle', duration: 0.22, gain: this.feverBuffer ? 0.085 : 0.14, delay: i * 0.042 });
     });
-    this.tone({ freq: 2093.0, type: 'sine', duration: 0.38, gain: 0.1, delay: 0.22 });
+    this.tone({ freq: 2093.0, type: 'sine', duration: 0.38, gain: this.feverBuffer ? 0.035 : 0.1, delay: 0.22 });
   }
 
   playFeverExtend() {
@@ -247,6 +314,7 @@ export class SoundEngine {
   }
 
   playCrash() {
+    this.stopFeverVoice();
     this.stopPulse();
     // Smooth cosmic power-down + deep sub-bass thump (zero harsh error buzz)
     this.tone({ freq: 96, freqEnd: 34, type: 'sine', duration: 0.28, gain: 0.2 });
