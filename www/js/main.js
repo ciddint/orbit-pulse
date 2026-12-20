@@ -3,12 +3,12 @@
 import {
   I18N,
   SKINS
-} from './config.js?v=21';
-import { storage } from './storage.js?v=21';
-import { SoundEngine } from './audio.js?v=21';
-import { AdService } from './adService.js?v=21';
-import { OrbitGame } from './game.js?v=21';
-import { AppUpdateService } from './appUpdate.js?v=21';
+} from './config.js?v=22';
+import { storage } from './storage.js?v=22';
+import { SoundEngine } from './audio.js?v=22';
+import { AdService } from './adService.js?v=22';
+import { OrbitGame } from './game.js?v=22';
+import { AppUpdateService } from './appUpdate.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 
@@ -179,7 +179,7 @@ const game = new OrbitGame($('game-canvas'), {
       const magEl = $('hud-magnet-badge');
       if (magEl) magEl.classList.toggle('hidden', !lastHudMagnet);
     }
-    if (hud.score > 0) {
+    if (hud.rings > 0) {
       const tapHintEl = $('tap-hint');
       if (tapHintEl && !tapHintEl.classList.contains('hidden')) {
         tapHintEl.classList.add('hidden');
@@ -189,12 +189,12 @@ const game = new OrbitGame($('game-canvas'), {
   onRevivePrompt: ({ score }) => {
     openReviveOverlay({ score });
   },
-  onGameOver: async ({ score, rewardedUsedInRun }) => {
+  onGameOver: async ({ score, rings, perfects, longestCombo, reason, rewardedUsedInRun }) => {
     $('stage-wrap').classList.remove('fever-active');
     $('hud-fever-banner').classList.add('hidden');
 
     const prevBest = storage.data.highScore;
-    const isNewBest = storage.recordRun({ score });
+    const isNewBest = storage.recordRun({ score, rings, reason });
     const newlyUnlocked = storage.syncScoreUnlocks(SKINS);
     updateGlobalCounters();
 
@@ -208,6 +208,9 @@ const game = new OrbitGame($('game-canvas'), {
     $('hud').classList.add('hidden');
     $('go-score').textContent = fmtScore(score);
     $('go-best').textContent = fmtScore(storage.data.highScore);
+    $('go-rings').textContent = fmtScore(rings);
+    $('go-perfects').textContent = fmtScore(perfects);
+    $('go-combo').textContent = fmtScore(longestCombo);
     $('go-new-best').classList.toggle('hidden', !isNewBest);
 
     const unlockEl = $('go-unlock-pill');
@@ -236,12 +239,50 @@ function applyI18n() {
     if (key) el.textContent = t(key);
   });
 
-  renderShop();
+  document.querySelectorAll('.close-modal').forEach(btn => btn.setAttribute('aria-label', t('close')));
+  updateGlobalCounters();
   renderPrivacyModal();
 }
 
 function updateGlobalCounters() {
   $('menu-best').textContent = fmtScore(storage.data.highScore);
+  $('btn-stats').title = t('stats');
+  $('btn-stats').setAttribute('aria-label', `${t('stats')} · ${t('best')} ${fmtScore(storage.data.highScore)}`);
+  const next = SKINS.find(s => !storage.data.unlockedSkins.includes(s.id));
+  const progress = $('orb-progress');
+  progress.textContent = next ? `${next.name[getLang()]} · ${fmtScore(storage.data.highScore)} / ${fmtScore(next.unlockScore)}` : '';
+  progress.classList.toggle('hidden', !next);
+}
+
+function openStats() {
+  const stats = storage.data.runStats;
+  const total = stats.stages.reduce((sum, n) => sum + n, 0);
+  $('stats-total').textContent = fmtScore(total);
+  const bars = $('stage-counts');
+  bars.replaceChildren();
+  ['0', '1–2', '3–6', '7–10', '11+'].forEach((label, i) => {
+    const row = document.createElement('div');
+    row.className = 'stats-line';
+    const bar = document.createElement('progress');
+    bar.max = total || 1;
+    bar.value = stats.stages[i];
+    bar.setAttribute('aria-label', label);
+    const value = document.createElement('strong');
+    value.textContent = fmtScore(bar.value);
+    row.append(label, bar, value);
+    bars.append(row);
+  });
+  const causes = $('loss-counts');
+  causes.replaceChildren();
+  for (const reason of ['miss', 'blocker', 'timeout']) {
+    const row = document.createElement('div');
+    row.className = 'stats-line';
+    const count = document.createElement('strong');
+    count.textContent = fmtScore(stats[reason]);
+    row.append(t(reason), count);
+    causes.append(row);
+  }
+  $('modal-stats').classList.remove('hidden');
 }
 
 function renderNearGoal({ score, isNewBest, prevBest }) {
@@ -252,24 +293,26 @@ function renderNearGoal({ score, isNewBest, prevBest }) {
   const lang = getLang();
 
   // Priority 1: Close to beating High Score
-  if (!isNewBest && prevBest >= 6 && prevBest - score > 0 && prevBest - score <= 12) {
-    const rem = prevBest - score;
+  if (!isNewBest && prevBest >= 6 && prevBest + 1 - score <= 12) {
+    const rem = prevBest + 1 - score;
     txt.textContent = t('nearBest').replace('{n}', fmtScore(rem));
-    fill.style.width = `${Math.min(96, Math.round((score / prevBest) * 100))}%`;
+    fill.style.width = `${Math.round((score / (prevBest + 1)) * 100)}%`;
     box.classList.remove('hidden');
     return;
   }
 
-  // Priority 3: Close to unlocking next score-based Orb
+  // Show the first unlock goal from the very first run.
   const nextOrb = SKINS.find(
     (s) => s.unlockScore != null && !storage.data.unlockedSkins.includes(s.id) && s.unlockScore > storage.data.highScore
   );
-  if (nextOrb && nextOrb.unlockScore - storage.data.highScore <= Math.max(30, Math.round(nextOrb.unlockScore * 0.18))) {
+  if (nextOrb && (nextOrb === SKINS[1] || nextOrb.unlockScore - storage.data.highScore <= Math.max(30, Math.round(nextOrb.unlockScore * 0.18)))) {
     const rem = nextOrb.unlockScore - storage.data.highScore;
-    txt.textContent = t('nearSkinScore')
+    txt.textContent = rem > 15 && nextOrb === SKINS[1]
+      ? `${t('progress').replace('{name}', nextOrb.name[lang])} · ${fmtScore(storage.data.highScore)} / ${fmtScore(nextOrb.unlockScore)}`
+      : t('nearSkinScore')
       .replace('{n}', fmtScore(rem))
       .replace('{name}', nextOrb.name[lang] || nextOrb.name.tr);
-    fill.style.width = `${Math.min(96, Math.round((storage.data.highScore / nextOrb.unlockScore) * 100))}%`;
+    fill.style.width = `${(storage.data.highScore / nextOrb.unlockScore) * 100}%`;
     box.classList.remove('hidden');
     return;
   }
@@ -306,10 +349,12 @@ function startRun() {
   $('screen-revive').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('tap-hint').classList.remove('hidden');
+  const guided = storage.data.totalGames < 3;
+  $('tap-hint').textContent = t(guided ? 'guideHint' : 'tapHint');
 
   game.setSkin(storage.data.equippedSkin);
   game.startNewRun({
-    startShield: false,
+    guided,
     bestScore: storage.data.highScore
   });
 }
@@ -325,6 +370,7 @@ function goHome() {
   $('screen-menu').classList.remove('hidden');
   game.state = 'MENU';
   game.setupDemoWorld();
+  layoutMenu();
   updateGlobalCounters();
   appUpdateService.maybeCompletePendingUpdate();
 }
@@ -391,27 +437,19 @@ function renderShop() {
     const card = document.createElement('div');
     card.className = `skin-card${equipped ? ' equipped' : ''}`;
 
-    const preview = document.createElement('div');
+    const preview = document.createElement('canvas');
     preview.className = 'skin-preview';
-    if (skin.rainbow) {
-      preview.style.background = 'conic-gradient(#ff4d6d, #ffd166, #06d6a0, #4facfe, #9d4edd, #ff4d6d)';
-    } else {
-      preview.style.background = `radial-gradient(circle at 35% 35%, ${skin.core}, ${skin.color} 65%)`;
-    }
-    preview.style.boxShadow = `0 0 18px ${skin.glow}`;
+    preview.setAttribute('aria-hidden', 'true');
 
     const name = document.createElement('div');
     name.className = 'skin-name';
     name.textContent = skin.name[lang] || skin.name.tr;
 
-    const themeTag = document.createElement('div');
-    themeTag.className = 'skin-perk';
-    themeTag.textContent = (skin.themeLabel && (skin.themeLabel[lang] || skin.themeLabel.tr)) || '';
-
     const btn = document.createElement('button');
     if (equipped) {
       btn.className = 'skin-btn equipped';
       btn.textContent = t('equipped');
+      btn.disabled = true;
     } else if (unlocked) {
       btn.className = 'skin-btn';
       btn.textContent = t('equip');
@@ -428,8 +466,13 @@ function renderShop() {
       btn.textContent = `🔒 ${t('unlockAtScore').replace('{n}', fmtScore(skin.unlockScore))}`;
     }
 
-    card.append(preview, name, themeTag, btn);
+    card.append(preview, name, btn);
     grid.appendChild(card);
+    // One static frame of the real theme. No animation loop, audio or save changes.
+    const scene = new OrbitGame(preview, {});
+    scene.skin = skin;
+    scene.orb.angle = 0.45;
+    scene.render();
   });
 }
 
@@ -449,6 +492,13 @@ function renderPrivacyModal() {
     box.append(h, p);
     body.appendChild(box);
   });
+}
+
+function layoutMenu() {
+  if (game.state !== 'MENU') return;
+  const art = $('menu-art');
+  game.menuCenter = (art.offsetTop + art.offsetHeight / 2) / game.scale;
+  game.menuHeight = art.offsetHeight / game.scale;
 }
 
 // Event Bindings
@@ -474,14 +524,21 @@ function bindEvents() {
       }
     }
     storage.save();
-    renderShop();
+    if (!$('modal-shop').classList.contains('hidden')) renderShop();
+    updateGlobalCounters();
     audio.unlock();
     audio.playReward();
     showToast(t('secretOrbsUnlocked'));
   };
 
   window.addEventListener('keydown', (e) => {
+    const modal = document.querySelector('.modal-backdrop:not(.hidden) .close-modal');
+    if (e.key === 'Escape' && modal) {
+      modal.click();
+      return;
+    }
     if (e.code === 'Space' || e.code === 'ArrowUp') {
+      if (modal || e.repeat) return;
       if (game.state === 'ORBITING') {
         e.preventDefault();
         game.handleTap();
@@ -518,7 +575,15 @@ function bindEvents() {
     }
   });
 
-  window.addEventListener('resize', () => game.resize());
+  window.addEventListener('resize', () => {
+    game.resize();
+    layoutMenu();
+  });
+  new ResizeObserver(layoutMenu).observe($('menu-art'));
+  $('btn-stats').addEventListener('click', () => {
+    audio.playUi();
+    openStats();
+  });
 
   $('btn-play').addEventListener('click', startRun);
   $('btn-retry').addEventListener('click', startRun);
@@ -526,8 +591,8 @@ function bindEvents() {
 
   const openOrbs = () => {
     audio.playUi();
-    renderShop();
     $('modal-shop').classList.remove('hidden');
+    renderShop();
   };
   $('btn-go-shop').addEventListener('click', openOrbs);
   $('btn-open-shop').addEventListener('click', openOrbs);
@@ -614,9 +679,9 @@ async function init() {
   game.setSkin(storage.data.equippedSkin);
   updateMuteButtons();
   updateMusicButtons();
-  updateGlobalCounters();
   applyI18n();
   bindEvents();
+  layoutMenu();
   game.start();
   await adService.init();
   setTimeout(() => {

@@ -1,6 +1,6 @@
 // Orbit Pulse — 60fps Hyper-Casual One-Tap Arcade Canvas Engine
 
-import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=21';
+import { SKINS, STAGE_PALETTES, I18N } from './config.js?v=22';
 
 const WORLD_WIDTH = 420;
 const ORB_RADIUS = 11;
@@ -49,6 +49,7 @@ export class OrbitGame {
     this.score = 0;
     this.ringsCaptured = 0;
     this.perfectsInRun = 0;
+    this.longestCombo = 0;
     this.feversInRun = 0;
     this.combo = 0;
     this.feverCharge = 0; // 0..3
@@ -168,7 +169,7 @@ export class OrbitGame {
   }
 
   resize() {
-    const rect = this.canvas.parentElement.getBoundingClientRect();
+    const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -231,13 +232,15 @@ export class OrbitGame {
     this.score = 0;
     this.ringsCaptured = 0;
 
+    this.feverTimer = this.shieldCharges = this.magnetTimer = this.combo = 0;
+    this.flashAlpha = this.shake = 0;
+    // createRing keeps gameplay planets clear of the screen edges. The showcase
+    // uses its own translated coordinate system with the planet at the origin.
     const r0 = this.createRing(WORLD_WIDTH / 2, 0, 0, true);
-    const r1 = this.createNextRingFrom(r0, 1);
-    const r2 = this.createNextRingFrom(r1, 2);
-    this.rings.push(r0, r1, r2);
+    r0.x = r0.baseX = 0;
+    this.rings.push(r0);
     this.currentRing = r0;
-    this.targetRing = r1;
-    this.spawnSparksBetween(r0, r1, 1);
+    this.targetRing = null;
 
     this.orb.angle = -Math.PI / 2;
     this.orb.orbitDir = 1;
@@ -247,7 +250,10 @@ export class OrbitGame {
     this.targetCameraY = this.cameraY;
   }
 
-  startNewRun({ startShield = false, bestScore = 0 } = {}) {
+  startNewRun({ startShield = false, bestScore = 0, guided = false } = {}) {
+    this.guided = guided;
+    this.longestCombo = 0;
+    this.crashReason = null;
     this.score = 0;
     this.ringsCaptured = 0;
     this.perfectsInRun = 0;
@@ -713,8 +719,7 @@ export class OrbitGame {
 
     if (this.state === 'MENU') {
       // Gentle idle animation in background
-      this.orb.angle = normalizeAngle(this.orb.angle + dt * 1.8);
-      this.positionOrbOnCurrentRing();
+      this.orb.angle = normalizeAngle(this.orb.angle + dt * 0.94);
     } else if (this.state === 'WARPING') {
       for (const sl of this.speedLines) {
         sl.y += sl.speed * 1.35 * dt;
@@ -731,7 +736,8 @@ export class OrbitGame {
       this.updateSparkVacuum(dt);
     } else if (this.state === 'ORBITING') {
       const feverMult = this.feverTimer > 0 ? 0.92 : 1;
-      const lockMult = this.currentRing.index < 2 && this.isAimLocked() ? 0.62 : 1;
+      const early = this.ringsCaptured < (this.guided ? 3 : 2);
+      const lockMult = early && this.isAimLocked() ? (this.guided ? 0.42 : 0.62) : 1;
       this.orb.angle = normalizeAngle(
         this.orb.angle + dt * this.currentRing.orbitSpeed * feverMult * lockMult * this.orb.orbitDir
       );
@@ -924,8 +930,8 @@ export class OrbitGame {
       }
 
       // Check capture on targetRing (or any upcoming ring above!)
-      const candidates = this.rings.filter((r) => r !== this.currentRing && r.index > this.currentRing.index);
-      for (const ring of candidates) {
+      for (const ring of this.rings) {
+        if (ring.index <= this.currentRing.index) continue;
         const dx = this.orb.x - ring.x;
         const dy = this.orb.y - ring.y;
         const dist = Math.hypot(dx, dy);
@@ -985,12 +991,12 @@ export class OrbitGame {
 
     const isDoubleSkip = ring.index - this.currentRing.index > 1;
     let basePoints = isBullseye ? 3 : isPerfect ? 2 : 1;
-    if (isDoubleSkip) basePoints += 4;
 
     let feverJustTriggered = false;
 
     if (isPerfect) {
       this.combo += 1;
+      this.longestCombo = Math.max(this.longestCombo, this.combo);
       this.perfectsInRun += 1;
 
       if (!isFever) {
@@ -1060,10 +1066,11 @@ export class OrbitGame {
       this.addPopup(ring.x, ring.y + 40, `+${bonusPts} ★`, '#ffd166', 0.96);
     }
 
-    if (isDoubleSkip && !feverJustTriggered) {
+    if (isDoubleSkip) {
+      points += 4 * mult;
       this.hitStopTimer = Math.max(this.hitStopTimer, 0.045);
       this.spawnShockwave(ring.x, ring.y, '#ffd166', ring.radius + 88);
-      this.addPopup(ring.x, ring.y - 64, `${this.t('doubleSkip')} +${4 * mult}`, '#ffd166', 1.05);
+      this.addPopup(ring.x, ring.y - (feverJustTriggered ? 32 : 66), `${this.t('doubleSkip')} +${4 * mult}`, '#ffd166', 1.05);
     }
 
     if (this.nearMissPending) {
@@ -1148,8 +1155,9 @@ export class OrbitGame {
     this.emitHud();
   }
 
-  triggerCrash() {
+  triggerCrash(reason = 'miss') {
     if (this.state === 'DYING' || this.state === 'GAMEOVER') return;
+    this.crashReason = reason;
     this.state = 'DYING';
     this.deathTimer = 0.42;
     this.shake = 16;
@@ -1162,11 +1170,15 @@ export class OrbitGame {
   }
 
   finishGameOver() {
+    if (this.state === 'GAMEOVER') return;
     this.state = 'GAMEOVER';
     this.audio.stopPulse();
     if (this.onGameOver) {
       this.onGameOver({
         score: this.score,
+        rings: this.ringsCaptured,
+        longestCombo: this.longestCombo,
+        reason: this.crashReason,
         perfects: this.perfectsInRun,
         fevers: this.feversInRun,
         rewardedUsedInRun: this.rewardedUsedInRun
@@ -1208,6 +1220,7 @@ export class OrbitGame {
       const feverDuration = this.getFeverDuration();
       this.onHudUpdate({
         score: this.score,
+        rings: this.ringsCaptured,
         combo: this.combo,
         multiplier: this.getScoreMultiplier(),
         feverCharge: this.feverCharge,
@@ -1220,22 +1233,60 @@ export class OrbitGame {
     }
   }
 
-  // Check if current radial aim line intersects targetRing capture zone
+  // Project the moving target onto the launch ray at the time the orb reaches it.
+  // The aim cue is conservative. Actual collision and scoring stay in updateFlying.
   isAimLocked(ring = this.targetRing) {
     if (this.state !== 'ORBITING' || !ring) return false;
-    const dx = ring.x - this.orb.x;
+    let dx = ring.x - this.orb.x;
     const dy = ring.y - this.orb.y;
     const ax = Math.cos(this.orb.angle);
     const ay = Math.sin(this.orb.angle);
-    const proj = dx * ax + dy * ay;
-    if (proj <= 0) return false;
+    let proj = dx * ax + dy * ay;
+    if (proj <= 0 || ay >= 0) return false;
+    if (ring.moveAmp) {
+      for (let i = 0; i < 3; i++) {
+        const phase = ring.movePhase + ring.moveSpeed * proj / LAUNCH_SPEED;
+        dx = ring.baseX + Math.sin(phase) * ring.moveAmp - this.orb.x;
+        proj = dx * ax + dy * ay;
+      }
+    }
     const perp = Math.abs(dx * ay - dy * ax);
-    return perp <= ring.radius + ORB_RADIUS + 10;
+    const radius = ring.radius + ORB_RADIUS + 15;
+    if (proj <= 0 || perp > radius - (ring.moveAmp ? 10 : 5)) return false;
+    if (!ring.blockers.length || this.shieldCharges > 0) return true;
+
+    // Sample the short interval between the outer edge of the arc and capture.
+    // Refine each crossing for sideways motion. No physics or effects are mutated.
+    for (const b of ring.blockers) {
+      const edge = b.radius + ORB_RADIUS + 5;
+      for (const distance of [edge, radius]) {
+        let travel = proj - Math.sqrt(distance * distance - perp * perp);
+        let offset = dx;
+        if (ring.moveAmp) {
+          for (let i = 0; i < 2; i++) {
+            const phase = ring.movePhase + travel * ring.moveSpeed / LAUNCH_SPEED;
+            offset = ring.baseX + Math.sin(phase) * ring.moveAmp - this.orb.x;
+            const cross = offset * ay - dy * ax;
+            travel = offset * ax + dy * ay - Math.sqrt(Math.max(0, distance * distance - cross * cross));
+          }
+        }
+        const arrival = travel / LAUNCH_SPEED;
+        if (this.feverTimer > arrival + 0.04) continue;
+        const angle = Math.atan2(ay * travel - dy, ax * travel - offset);
+        const margin = ring.moveAmp ? 0.32 : 0.24;
+        if (angleDiff(angle, b.angle + arrival * b.speed) <= b.arc / 2 + margin) return false;
+      }
+    }
+    return true;
   }
 
   getSkipLockRing() {
     if (this.state !== 'ORBITING' || !this.currentRing) return null;
-    if (this.isAimLocked(this.targetRing)) return null;
+    // A skip cannot be promised through a nearer planet or its blockers.
+    const near = this.targetRing;
+    const cross = (near.x - this.orb.x) * Math.sin(this.orb.angle) -
+      (near.y - this.orb.y) * Math.cos(this.orb.angle);
+    if (Math.abs(cross) < near.radius + ORB_RADIUS + 25 + near.moveAmp) return null;
     const skipRing = this.rings.find((r) => r.index === this.currentRing.index + 2);
     if (!skipRing || !this.isAimLocked(skipRing)) return null;
     return skipRing;
@@ -1321,6 +1372,11 @@ export class OrbitGame {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    if (this.state === 'MENU') {
+      this.drawShowcase(ctx, pal);
+      return;
+    }
 
     ctx.save();
     // Apply screen shake + world camera
@@ -1479,10 +1535,14 @@ export class OrbitGame {
       ctx.font = `800 ${Math.round(18 * pop.scale)}px "Inter", system-ui, sans-serif`;
       ctx.globalAlpha = alpha * 0.55;
       ctx.fillStyle = '#040712';
-      ctx.fillText(pop.text, pop.x, pop.y + 1.5);
+      if (pop.drawX === undefined) {
+        const halfWidth = Math.min(WORLD_WIDTH / 2, ctx.measureText(pop.text).width / 2 + 6);
+        pop.drawX = clamp(pop.x, halfWidth, WORLD_WIDTH - halfWidth);
+      }
+      ctx.fillText(pop.text, pop.drawX, pop.y + 1.5, WORLD_WIDTH - 12);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = pop.color;
-      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.fillText(pop.text, pop.drawX, pop.y, WORLD_WIDTH - 12);
     }
     ctx.globalAlpha = 1;
 
@@ -1506,6 +1566,63 @@ export class OrbitGame {
       ctx.strokeRect(3, 3, WORLD_WIDTH - 6, this.height - 6);
       ctx.restore();
     }
+  }
+
+  // The home screen and gallery use the same planet and orb as the playfield.
+  drawShowcase(ctx, pal) {
+    const zoom = Math.min(1.34, (this.menuHeight ?? this.height) / 202);
+    const phase = this.orb.angle;
+    const color = this.getOrbColor();
+    const planet = this.currentRing;
+    ctx.save();
+    ctx.translate(WORLD_WIDTH / 2, this.menuCenter ?? this.height / 2);
+    ctx.scale(zoom, zoom);
+    const halo = ctx.createRadialGradient(0, 0, 52, 0, 0, 151);
+    halo.addColorStop(0, pal.ring);
+    halo.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.48;
+    ctx.fillStyle = halo;
+    ctx.fillRect(-151, -151, 302, 302);
+    ctx.globalAlpha = 1;
+
+    // Split the tilted orbit into two passes for depth as the orb goes behind the planet.
+    const orbit = (front) => {
+      ctx.save();
+      ctx.rotate(-0.36);
+      const start = front ? 0 : Math.PI;
+      ctx.strokeStyle = pal.ring;
+      ctx.lineWidth = 1;
+      for (const radius of [113, 137]) {
+        ctx.globalAlpha = radius === 113 ? 0.75 : 0.25;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radius, radius * 0.34, 0, start, start + Math.PI);
+        ctx.stroke();
+      }
+      ctx.fillStyle = this.skin.trail;
+      for (let i = 26; i > 0; i--) {
+        const a = phase - i * 0.041;
+        if ((Math.sin(a) >= 0) !== front) continue;
+        const pct = 1 - i / 27;
+        ctx.globalAlpha = pct * 0.85;
+        ctx.beginPath();
+        ctx.arc(113 * Math.cos(a), 38.42 * Math.sin(a), 4.8 * pct, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if ((Math.sin(phase) >= 0) === front) {
+        this.orb.x = 113 * Math.cos(phase);
+        this.orb.y = 38.42 * Math.sin(phase);
+        this.drawOrb(ctx, color);
+      }
+      ctx.restore();
+    };
+    orbit(false);
+    ctx.save();
+    ctx.scale(1.48, 1.48);
+    this.drawRing(ctx, planet, pal);
+    ctx.restore();
+    orbit(true);
+    ctx.restore();
   }
 
   drawHorizonLine(ctx, y, color, label) {
@@ -1680,7 +1797,7 @@ export class OrbitGame {
     }
 
     // Outer orbit track for current ring
-    if (isCurrent) {
+    if (isCurrent && this.state !== 'MENU') {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1843,15 +1960,38 @@ export class OrbitGame {
     } else {
       // Classic Cosmos Planet + delicate upper-left rim highlight
       const grad = ctx.createRadialGradient(-ring.radius * 0.3, -ring.radius * 0.3, 4, 0, 0, ring.radius);
-      grad.addColorStop(0, 'rgba(255,255,255,0.22)');
-      grad.addColorStop(0.55, 'rgba(15,23,48,0.88)');
-      grad.addColorStop(1, 'rgba(7,10,24,0.96)');
+      if (this.state === 'MENU') {
+        grad.addColorStop(0, '#67fbfa');
+        grad.addColorStop(0.26, '#288fed');
+        grad.addColorStop(0.54, '#293db1');
+        grad.addColorStop(0.83, '#101333');
+        grad.addColorStop(1, '#17428a');
+      } else {
+        grad.addColorStop(0, 'rgba(255,255,255,0.22)');
+        grad.addColorStop(0.55, 'rgba(15,23,48,0.88)');
+        grad.addColorStop(1, 'rgba(7,10,24,0.96)');
+      }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.save();
+      if (this.state === 'MENU') {
+        ctx.clip();
+        ctx.rotate(-0.36);
+        for (let i = 0; i < 10; i++) {
+          const y = -36 + i * 7.8;
+          const wave = Math.sin(i * 2.5 + this.time * 0.35);
+          ctx.strokeStyle = i % 2 ? 'rgba(9,15,73,0.17)' : 'rgba(151,241,255,0.16)';
+          ctx.lineWidth = 3 + wave * 2;
+          ctx.beginPath();
+          ctx.moveTo(-44, y);
+          ctx.bezierCurveTo(-18, y + 15 + wave * 6, 8, y + 4, 44, y - 2);
+          ctx.stroke();
+        }
+        ctx.rotate(0.36);
+      }
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -1899,6 +2039,10 @@ export class OrbitGame {
       ctx.restore();
     }
 
+    if (this.state === 'MENU') {
+      ctx.restore();
+      return;
+    }
     // Bullseye center dot (shows where PERFECT zone is)
     ctx.fillStyle = ring.isBonus ? '#ffd166' : isTarget ? 'rgba(255,255,255,0.88)' : 'rgba(255,255,255,0.34)';
     ctx.beginPath();
@@ -2014,11 +2158,11 @@ export class OrbitGame {
         ctx.arc(lockTarget.x, lockTarget.y, r, a0, a0 + 0.42);
         ctx.stroke();
       }
-      if (locked && this.ringsCaptured < 2) {
-        ctx.font = '900 11px "Inter", system-ui, sans-serif';
+      if (locked && this.ringsCaptured < (this.guided ? 3 : 2)) {
+        ctx.font = '900 14px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#38f9d7';
         ctx.textAlign = 'center';
-        ctx.fillText(this.t('lockNow'), lockTarget.x, lockTarget.y + lockTarget.radius + 22);
+        ctx.fillText(this.t('lockNow'), lockTarget.x, lockTarget.y - lockTarget.radius - 19);
       } else if (skipRing) {
         ctx.font = '900 10px "Inter", system-ui, sans-serif';
         ctx.fillStyle = '#ffd166';

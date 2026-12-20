@@ -10,6 +10,7 @@ function defaultState() {
     scoreScaleVersion: 2,
     highScore: 0,
     totalGames: 0,
+    runStats: { stages: [0, 0, 0, 0, 0], miss: 0, blocker: 0, timeout: 0 },
     unlockedSkins: ['plasma'],
     equippedSkin: 'plasma',
     skinAdProgress: {}, // e.g. { eclipse: 1 }
@@ -48,6 +49,8 @@ class StorageService {
         highScore = Math.max(12, Math.round(highScore / 12));
       }
 
+      const stats = parsed.runStats;
+      const count = (n) => Number.isSafeInteger(n) && n > 0 ? n : 0;
       return {
         lang: parsed.lang === 'en' ? 'en' : 'tr',
         muted: Boolean(parsed.muted),
@@ -55,6 +58,12 @@ class StorageService {
         scoreScaleVersion: 2,
         highScore,
         totalGames: Math.max(0, Number(parsed.totalGames || 0)),
+        runStats: {
+          stages: base.runStats.stages.map((_, i) => count(stats?.stages?.[i])),
+          miss: count(stats?.miss),
+          blocker: count(stats?.blocker),
+          timeout: count(stats?.timeout)
+        },
         unlockedSkins: unlocked,
         equippedSkin: equipped,
         skinAdProgress: { ...(parsed.skinAdProgress || {}) },
@@ -77,8 +86,13 @@ class StorageService {
     }
   }
 
-  recordRun({ score }) {
+  recordRun({ score, rings, reason }) {
     this.data.totalGames += 1;
+    // Count only completed runs, so a rewarded revive never counts as two losses.
+    const stats = this.data.runStats;
+    const stage = rings === 0 ? 0 : rings < 3 ? 1 : rings < 7 ? 2 : rings < 11 ? 3 : 4;
+    stats.stages[stage]++;
+    stats[reason === 'blocker' || reason === 'timeout' ? reason : 'miss']++;
     const isNewBest = score > this.data.highScore;
     if (isNewBest) {
       this.data.highScore = score;

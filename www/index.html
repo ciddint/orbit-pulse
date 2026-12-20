@@ -12,7 +12,7 @@
     <link rel="icon" type="image/png" href="./assets/icon-192.png" />
     <link rel="apple-touch-icon" href="./assets/icon-512.png" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="stylesheet" href="./css/style.css?v=21" />
+    <link rel="stylesheet" href="./css/style.css?v=22" />
   </head>
   <body>
     <div id="app-shell">
@@ -44,7 +44,10 @@
         <!-- Minimal Home Overlay -->
         <div id="screen-menu" class="overlay">
           <div class="top-bar">
-            <div class="hud-spacer"></div>
+            <button type="button" class="badge-best" id="btn-stats" aria-haspopup="dialog">
+              <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 13V9M8 13V3M13 13V6"/></svg>
+              <span data-i18n="best">EN İYİ</span> <strong id="menu-best">0</strong>
+            </button>
             <div class="top-actions">
               <button id="btn-lang" class="pill-btn">TR</button>
               <button id="btn-music" class="icon-btn" aria-label="Music" title="Müzik">🎵</button>
@@ -53,13 +56,11 @@
           </div>
 
           <div class="hero-block">
-            <div class="badge-best">
-              <span data-i18n="best">EN İYİ</span>: <strong id="menu-best">0</strong>
-            </div>
             <h1 class="game-title">ORBIT<span>PULSE</span></h1>
             <p class="game-subtitle" data-i18n="subtitle">TEK DOKUNUŞLA YÖRÜNGEDEN FIRLA</p>
           </div>
 
+          <div id="menu-art" aria-hidden="true"></div>
           <div class="menu-cta-stack">
             <button id="btn-play" class="btn-primary pulse-glow">
               <span class="play-tri">▶</span>
@@ -69,8 +70,9 @@
 
           <div class="bottom-nav cols-1">
             <button id="btn-open-shop" class="nav-card">
-              <span class="nav-ico">✨</span>
+              <span class="nav-ico" aria-hidden="true"></span>
               <span data-i18n="skinsNav">KÜRELER</span>
+              <span id="orb-progress"></span>
             </button>
           </div>
 
@@ -115,6 +117,11 @@
               </div>
             </div>
 
+            <div class="run-summary">
+              <div><strong id="go-rings"></strong><span data-i18n="rings"></span></div>
+              <div><strong id="go-perfects"></strong><span data-i18n="perfectHits"></span></div>
+              <div><strong id="go-combo"></strong><span data-i18n="longestCombo"></span></div>
+            </div>
             <div id="go-unlock-pill" class="unlock-pill hidden"></div>
 
             <div id="go-near-goal" class="near-goal-box hidden">
@@ -127,6 +134,22 @@
             <div class="row-2">
               <button id="btn-go-home" class="btn-secondary" data-i18n="home">ANA MENÜ</button>
               <button id="btn-go-shop" class="btn-secondary" data-i18n="skinsNav">KÜRELER</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="modal-stats" class="overlay modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+          <div class="glass-card sheet-card">
+            <div class="sheet-header">
+              <h3 id="stats-title" data-i18n="stats"></h3>
+              <button class="icon-btn small close-modal" data-close="modal-stats">✕</button>
+            </div>
+            <div class="stats-body">
+              <div class="stats-line"><span data-i18n="runCount"></span><strong id="stats-total"></strong></div>
+              <p data-i18n="endedAfter"></p>
+              <div id="stage-counts"></div>
+              <div id="loss-counts"></div>
+              <p class="muted" data-i18n="statsNote"></p>
             </div>
           </div>
         </div>
@@ -178,6 +201,6 @@
       </div>
     </div>
 
-    <script type="module" src="./js/main.js?v=21"></script>
+    <script type="module" src="./js/main.js?v=22"></script>
   </body>
 </html>
