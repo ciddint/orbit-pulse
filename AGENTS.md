@@ -1,58 +1,69 @@
-# Orbit Pulse — Antigravity Workspace Rules & Project Context
+# Orbit Pulse — Workspace Rules & Project Context
 
 ## 1. Project Identity & Goal
 - **Name:** Orbit Pulse (`com.orbitpulse.arcade`)
-- **Type:** One-tap hyper-casual neon arcade mobile game (HTML5 Canvas + Capacitor Android + Google AdMob monetization).
-- **Primary Goal:** Polish gameplay, retention, and AdMob monetization on the live web version first, then publish the signed `.aab` to Google Play Store.
+- **Type:** Pure hyper-casual one-tap neon arcade mobile game (HTML5 Canvas + Capacitor 6 Android + Google AdMob monetization + Google Play In-App Updates).
+- **Current Stage:** Live in **Google Play Console Closed Testing (`Closed testing - Alpha`)**. Production AdMob IDs and signed release keystore are configured. Routine gameplay/UX polish deploys to GitHub Pages web preview first, then ships to Play Store via manual `.aab` builds.
 
 ## 2. Live URLs & Repository
 - **GitHub Repo:** `https://github.com/ciddint/orbit-pulse`
-- **Live Web Game (GitHub Pages):** `https://ciddint.github.io/orbit-pulse/`
+- **Live Web Game (GitHub Pages):** `https://ciddint.github.io/orbit-pulse/` (current cache-bust query: `?v=21`)
 - **Live Privacy Policy:** `https://ciddint.github.io/orbit-pulse/privacy.html`
 - **Live `app-ads.txt`:** `https://ciddint.github.io/orbit-pulse/app-ads.txt`
-- **Latest Beta APK Release:** `https://github.com/ciddint/orbit-pulse/releases/tag/v1.0.0-beta`
+- **Google Play Console App:** `com.orbitpulse.arcade` (App ID `4974856603526213403`, Developer ID `7186610435116280915`)
+- **Closed Testing Google Group:** `orbit-pulse-arcade-testers@googlegroups.com`
 
 ## 3. Working Rules & User Preferences
 - **Language:** Always respond to the user in **Turkish**.
-- **Web-Only Updates by Default:** Do **NOT** trigger Android APK/AAB builds on routine updates. `.github/workflows/build-android.yml` is intentionally set to `workflow_dispatch` (manual only). Every push to `main` automatically deploys `www/` to GitHub Pages in ~20 seconds via `.github/workflows/deploy-pages.yml`.
-- **Android Build Only When Requested:** Only run `gh workflow run build-android.yml --repo ciddint/orbit-pulse` when the user explicitly asks for a new APK or AAB build (always run `npx.cmd cap sync android` first if `www/` changed).
+- **Web-Only Updates by Default:** Do **NOT** trigger Android APK/AAB builds on routine updates. `.github/workflows/build-android.yml` is intentionally `workflow_dispatch` (manual only). Every push to `main` deploys `www/` to GitHub Pages via `.github/workflows/deploy-pages.yml`.
+- **Android Build Only When Requested:** Only run `gh workflow run build-android.yml --repo ciddint/orbit-pulse --ref main` when the user explicitly asks for a new APK or AAB build. Always bump `versionCode`/`versionName` in `android/app/build.gradle` (and `version` in `package.json`), run `npx.cmd cap sync android`, and push the updated `android/` files explicitly before building.
+- **Keep Web-Only Debug/Cheat Code Out of Android:** The web-only secret orb unlock code in `www/js/main.js` is guarded by `!window.Capacitor?.isNativePlatform?.()`. Avoid bundling web-only `?v=21` changes into Android unless you intend to keep or remove that secret code.
 - **Windows Toolchain Quirks:**
-  - PowerShell blocks `npm.ps1` — always use `npm.cmd` and `npx.cmd`.
+  - PowerShell 5.1 blocks `npm.ps1` — always use `npm.cmd` and `npx.cmd`, and use `;` (not `&&`/`||`).
   - `git.exe` is NOT installed on this machine; `gh.exe` IS installed and authenticated as **`ciddint`** at:
     `C:\Users\cem\AppData\Local\Microsoft\WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe`
-  - **Deploy changes to GitHub:** Run `node scripts/push-web.mjs "your commit message"` (uses `gh auth token` + GitHub Git Data API).
+  - **Deploy changes to GitHub:** Run `node scripts/push-web.mjs "commit message" <explicit_file_paths...>` (uses `gh auth token` + GitHub Git Data API). Passing explicit paths is recommended to avoid re-uploading large assets. Note: `scripts/push-web.mjs` skips `android/` during full scans, so pass explicit paths when updating `android/` files.
   - **Local Preview Server:** Run `node dev-server.mjs` and open `http://127.0.0.1:5173`.
+  - **GitHub Pages Glitch Note:** If a push-triggered `deploy-pages.yml` run fails transiently with `No artifacts named "github-pages" were found`, trigger a fresh `gh workflow run deploy-pages.yml --repo ciddint/orbit-pulse`.
 
 ## 4. Architecture & Key Files
-- `www/index.html` — Mobile 9:16 shell, HUD, Home, Revive, Game Over, Shop, Missions + Master Chest, 7-Day Daily Streak, Revenue Panel, Ad Simulator, and 320×50 bottom banner slot.
-- `www/css/style.css` — Responsive neon cosmic dark UI, Fever pulse border/banner animations, thin custom scrollbars.
-- `www/js/config.js` — `ADMOB_CONFIG` (currently `testingMode: true` with Google Test IDs), `STAGE_PALETTES`, `SKINS` (with `perks`), `DAILY_REWARDS`, `DAILY_MASTER_CHEST_REWARD`, `DAILY_MISSIONS`, `I18N` (TR/EN).
-- `www/js/game.js` — 60fps Canvas engine: one-tap orbit launch, aim beam lock, PERFECT combos, high-dopamine FEVER 2x, stackable shield charges (`shieldCharges`), Magnet & Shield power-ups, moving/unstable/blocker rings, score milestones (`10..150`), and `navigator.vibrate` haptics.
-- `www/js/audio.js` — Zero-dependency Web Audio API procedural sound synthesizer (`playFever`, `playFeverExtend`, `playPerfect`, etc.).
-- `www/js/adService.js` — Unified Capacitor `@capacitor-community/admob` + browser ad simulator + TR/EU/US eCPM telemetry.
-- `www/js/storage.js` — `localStorage` persistence (`orbit_pulse_save_v1`) with daily mission/streak resets and save migration guards.
-- `www/js/main.js` — UI bindings, Shop perks, Missions + Master Chest, Daily Streak, Revenue calculator.
-- `www/privacy.html` & `www/app-ads.txt` — Bilingual Google Play privacy policy & AdMob verification file.
-- `android/` — Generated Capacitor Android project (`APPLICATION_ID`, `AD_ID`, `VIBRATE`, portrait lock, custom 9:16 splash screens, padded adaptive icons).
-- `store-kit/` — Play Store `512×512` icon, `1024×500` feature graphic, `1080×1920` splash cover, EN/TR ASO listings, Data Safety answers, viral Shorts/TikTok scripts.
-- `MONETIZATION_AND_LAUNCH.md` — Full AdMob + Google Play release & growth guide.
+- `www/index.html` — Mobile 9:16 shell, HUD, Home, Revive, Game Over, Orbs Gallery modal, in-app Privacy Policy modal, Ad Simulator, and 320×50 bottom banner slot (`?v=21`).
+- `www/css/style.css` — Responsive neon cosmic dark UI, Fever animations (low-end mobile friendly, reduced blur/shadow cost).
+- `www/js/config.js` — `ADMOB_CONFIG` (production IDs, `testingMode: false`, `enableBanner: true`, `enableInterstitial: false`), `STAGE_PALETTES`, 4 `SKINS` (pure cosmetic score-unlocked orbs), and `I18N` (TR/EN).
+- `www/js/game.js` — 60fps Canvas engine: one-tap orbit launch, aim-beam lock, fast start, subtle aim-assist planet pull, wider capture radius, PERFECT combos, FEVER 2x mode with vibration (`navigator.vibrate`), moving/blocker rings, performance tuning for older phones (`DPR <= 1.5`, no heavy `shadowBlur`).
+- `www/js/audio.js` — Zero-dependency Web Audio API synthesizer + background music (separate SFX and music mute toggles) + smooth cosmic power-down `playCrash()`.
+- `www/js/adService.js` — Unified Capacitor `@capacitor-community/admob@6.2.0` + browser ad simulator.
+- `www/js/appUpdate.js` — Google Play In-App Updates service via `@capawesome/capacitor-app-update@6.1.0` (native Android only; immediate update preferred with flexible update fallback and deferred apply on Game Over/Home).
+- `www/js/storage.js` — `localStorage` persistence (`orbit_pulse_save_v1`) for high score, total games, unlocked/equipped orbs (`plasma`, `violet`, `prism`, `eclipse`), language, audio/music mutes, and ad telemetry.
+- `www/js/main.js` — App controller, Orbs gallery, in-app Privacy modal, Revive countdown, `AppUpdateService` integration, keyboard controls (`Space`/`ArrowUp`), and web-only secret code (`orbit` or `Ctrl+Shift+U` to unlock all orbs).
+- `www/privacy.html` & `www/app-ads.txt` — Bilingual privacy policy & AdMob verification (`pub-7064726414692689`).
+- `android/` — Capacitor 6 Android project (`minSdkVersion 24`, `compileSdkVersion 36`, `targetSdkVersion 36`, current `versionCode 4`, `versionName "1.0.2"`).
+- `scripts/push-web.mjs` — GitHub Git Data API uploader (replaces `git push`).
+- `.github/workflows/deploy-pages.yml` — Automatic GitHub Pages deployment for `www/`.
+- `.github/workflows/build-android.yml` — Manual `workflow_dispatch` Android Debug APK & Signed Release AAB builder.
+- `builds/` — Local downloaded release AAB copies (ignored by `push-web.mjs`, do not commit).
+- `store-kit/` & `MONETIZATION_AND_LAUNCH.md` — Store graphics, ASO metadata, and launch documentation.
 
-## 5. Current Feature & Balance State
-- **High-Dopamine FEVER 2x:** True 2x score & 2x gems, 95ms hit-stop, sub-bass + ascending arp audio, double shockwaves + 42 confetti sparks, neon speedlines, pulsing gold-magenta canvas & CSS frame, live HUD countdown banner, 140px auto-magnet, and `+1.2s` duration extension on every FEVER PERFECT shot.
-- **8 Perked Skins:**
-  - `plasma` (`0 ◆`): Balanced starter
-  - `solar` (`280 ◆`): 12s Start Magnet
-  - `sakura` (`500 ◆`): +15% Capture Zone (`+6px`)
-  - `emerald` (`800 ◆`): +1 Start Shield (stacks with ad shield to `🛡×2`)
-  - `crimson` (`1200 ◆`): 2-Perfect FEVER threshold
-  - `violet` (`1750 ◆`): +50% Gems + 10s Start Magnet
-  - `prism` (`2800 ◆`): +1 Shield + 12s Magnet + 10s Fever
-  - `eclipse` (`10 Rewarded Ads`): +1 Shield + 2-Perfect FEVER + +3 Smash bonus
-- **Shop Free Gems Ad:** `+40 ◆` with 45s cooldown.
-- **Hard 5-Mission Daily Ladder + Master Chest:** 25 games (`+80 ◆`), 50 PERFECTs (`+120 ◆`), score 60 in one run (`+180 ◆`), 300 gems (`+140 ◆`), 8 FEVERs (`+200 ◆`), plus **Daily Master Chest** (`+350 ◆` normal / `+700 ◆` via rewarded ad).
-- **7-Day Login Streak:** `30 -> 300 ◆` with 2x rewarded ad option.
+## 5. Current Feature, Monetization & Release State
+- **Pure Skill Hyper-Casual Design:** Gems/coins, shop perks, daily missions, master chest, 7-day streak, league, and revenue panel were removed. Only **4 cosmetic score-unlocked orbs** remain, each changing the background & planet design:
+  - `plasma` (`0`): Plazma Mavi / Plasma Cyan (`cosmos`)
+  - `violet` (`200`): Siber Mor / Cyber Violet (`cyber`)
+  - `prism` (`500`): Prizma Gökkuşağı / Prism Rainbow (`prism`)
+  - `eclipse` (`1000`): Kara Delik / Void Eclipse (`eclipse`)
+- **Production AdMob (`testingMode: false`, `initializeForTesting: false`):**
+  - App ID (`android/app/src/main/res/values/strings.xml`): `ca-app-pub-7064726414692689~3673220228`
+  - Android Banner (`enableBanner: true`): `ca-app-pub-7064726414692689/7420893540`
+  - Android Rewarded (Revive only): `ca-app-pub-7064726414692689/3963709311`
+  - Android Interstitial: **disabled for v1.0 launch** (`enableInterstitial: false`; test ID remains unused in config).
+  - `www/app-ads.txt`: `google.com, pub-7064726414692689, DIRECT, f08c47fec0942fa0`
+- **Google Play Release Status (`Closed testing - Alpha`, `Managed publishing off`):**
+  - **`3 (1.0.1)`** — Approved & live (`Available to selected testers`, Dec 13, 2026). Includes fast start, FEVER vibration, low-end perf optimization, 200/500/1000 orb unlocks, aim-assist/larger capture, and cosmic power-down crash SFX.
+  - **`4 (1.0.2)`** — Signed AAB built (Run `49028512991`, commit `217bf9e34299053d267ecb848b87639e62507be9`) and submitted to `Closed testing - Alpha` review on Dec 13, 2026. Adds Google Play In-App Updates (`@capawesome/capacitor-app-update@6.1.0`). Check Play Console to confirm whether review has completed and `4 (1.0.2)` is live.
+- **Latest Web-Only Commit (`?v=21`):**
+  - Commit `77ffe392a4b7026582bc6fdda78afae804219ff4` (Pages Run `50522206286` `success`): Added web-only secret code (`orbit` typed sequentially, Turkish Q safe, or `Ctrl+Shift+U`) to unlock all 4 orbs in `localStorage`. Not synced to Android.
 
-## 6. Remaining Production Launch Steps
-1. Create Google AdMob app + 3 ad units (Banner, Interstitial, Rewarded).
-2. Replace test IDs in `android/app/src/main/res/values/strings.xml` (`admob_app_id`), `www/js/config.js` (`ADMOB_CONFIG` + `testingMode: false`), `capacitor.config.json` (`initializeForTesting: false`), and `www/app-ads.txt` (`pub-...`).
-3. Configure GitHub release keystore secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), run `build-android.yml` manually to get signed `.aab`, and submit to Google Play Console.
+## 6. Next Steps / Notes
+1. Confirm `4 (1.0.2)` finished review on Google Play Console and monitor the 14-day Closed Testing requirement (~12+ testers) before applying for Production access.
+2. Decide whether to keep or remove the web-only secret code (`orbit` / `Ctrl+Shift+U`) before the next Android build.
+3. For any future Android update: bump `versionCode`/`versionName` in `android/app/build.gradle` and `package.json`, run `npx.cmd cap sync android`, push changed files to `main`, run `build-android.yml`, download `orbit-pulse-release-aab`, and upload in Play Console (browser automation cannot upload files directly on `play.google.com`).
+4. Note: `www/js/config.js` still keeps an unused test `interstitialId` (disabled via `enableInterstitial: false`). Replace it with a real AdMob Interstitial unit ID before ever enabling interstitials.
